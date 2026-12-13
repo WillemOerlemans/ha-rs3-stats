@@ -1,0 +1,54 @@
+# Git hooks for RS3 Stats, run by prek (https://prek.j178.dev).
+# Install once per clone:  uv run prek install
+# Run everything by hand:  uv run prek run --all-files
+#
+# On commit: tidy files, lint and format (fast, and fixes most things itself).
+# On push:   type-check and run the tests, so nothing broken reaches GitHub.
+
+default_install_hook_types = ["pre-commit", "pre-push"]
+default_stages = ["pre-commit"]
+
+# Generic file hygiene --------------------------------------------------------
+[[repos]]
+repo = "https://github.com/pre-commit/pre-commit-hooks"
+rev = "v6.0.0"
+hooks = [
+  { id = "trailing-whitespace", stages = ["pre-commit"] },
+  { id = "end-of-file-fixer", stages = ["pre-commit"] },
+  { id = "mixed-line-ending", args = ["--fix=lf"] },
+  { id = "check-merge-conflict" },
+  { id = "check-added-large-files", stages = ["pre-commit"] },
+  { id = "check-toml" },
+  { id = "check-json" },
+]
+
+# Project checks, using the versions pinned in uv.lock ------------------------
+[[repos]]
+repo = "local"
+
+# Lint first (its --fix can change code), then format.
+[[repos.hooks]]
+id = "ruff-check"
+name = "ruff check"
+entry = "uv run ruff check --fix"
+language = "system"
+types = ["python"]
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "ruff format"
+entry = "uv run ruff format"
+language = "system"
+types = ["python"]
+
+# mypy checks the whole project ([tool.mypy] files), not just the changed files.
+[[repos.hooks]]
+id = "mypy"
+name = "mypy"
+entry = "uv run mypy"
+language = "system"
+types = ["python"]
+pass_filenames = false
+stages = ["pre-push"]
+
+# pytest: add a hook here once there is a tests/ folder (see the Minikino prek.toml).
