@@ -4,6 +4,7 @@
     "codeowners": [
         "@WillemOerlemans"
     ],
+    "config_flow": true,
     "documentation": "https://github.com/WillemOerlemans/ha-rs3-stats",
     "integration_type": "service",
     "iot_class": "cloud_polling",

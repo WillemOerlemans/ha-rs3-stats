@@ -1,0 +1,23 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Add a RuneScape 3 player",
+                "description": "Enter the name of the player whose stats you want to track. The name is case-insensitive.",
+                "data": {
+                    "player": "Player name"
+                },
+                "data_description": {
+                    "player": "Your RuneScape name, as shown in the game or on the hiscores."
+                }
+            }
+        },
+        "abort": {
+            "already_configured": "This player has already been added. You can only add a player once."
+        },
+        "error": {
+            "player_not_found": "This player could not be found. Check the spelling.",
+            "cannot_connect": "Could not reach the RuneScape servers. Try again later."
+        }
+    }
+}
