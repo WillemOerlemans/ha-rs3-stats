@@ -1,0 +1,62 @@
+[project]
+name = "ha-rs3-stats"
+version = "0.1.0"
+description = "Unofficial Home Assistant integration for RuneScape 3 player stats"
+readme = "README.md"
+requires-python = ">=3.14.2"
+dependencies = []
+
+# Geen [build-system]: dit is geen installeerbaar pakket. Home Assistant laadt
+# alleen custom_components/rs3/. Deze pyproject is puur voor ruff, mypy en pytest.
+
+# mypy (type checking) ----------------------------------------------------------------
+[tool.mypy]
+strict = true
+files = ["custom_components"]
+
+# pytest ------------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+# Ruff (lint + format) ----------------------------------------------------------------
+# Line length (88) and target Python (from requires-python) are ruff's defaults.
+[tool.ruff.lint]
+select = [
+    "ANN",
+    "C901",
+    "D",
+    "E4",
+    "E501",
+    "E7",
+    "E9",
+    "EM101",
+    "EM102",
+    "EM103",
+    "F",
+    "I",
+    "UP",
+]
+# D417: don't require documentation for every function parameter
+ignore = ["D417"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test names already say what they check; no docstrings needed there.
+"tests/**" = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+case-sensitive = true
+
+[tool.ruff.format]
+quote-style = "single"
+docstring-code-format = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest-homeassistant-custom-component>=0.13.375",
+    "ruff>=0.17.7",
+]
