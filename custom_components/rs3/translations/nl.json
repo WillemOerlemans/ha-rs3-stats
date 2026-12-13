@@ -1,0 +1,19 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Voeg een RuneScape 3 speler toe",
+                "description": "Voer de naam in van de speler wiens statistieken je wilt volgen. De naam is niet hoofdlettergevoelig.",
+                "data": {
+                    "player": "Spelersnaam"
+                },
+                "data_description": {
+                    "player": "Je RuneScape naam, zoals weergegeven in het spel of op de hiscores."
+                }
+            }
+        },
+        "abort": {
+            "already_configured": "Deze speler is al toegevoegd. Je kunt een speler maar één keer toevoegen."
+        }
+    }
+}
