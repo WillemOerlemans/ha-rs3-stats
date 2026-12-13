@@ -1,0 +1,12 @@
+{
+    "domain": "rs3",
+    "name": "RS3 Stats",
+    "codeowners": [
+        "@WillemOerlemans"
+    ],
+    "documentation": "https://github.com/WillemOerlemans/ha-rs3-stats",
+    "integration_type": "service",
+    "iot_class": "cloud_polling",
+    "issue_tracker": "https://github.com/WillemOerlemans/ha-rs3-stats/issues",
+    "version": "0.1.0"
+}
