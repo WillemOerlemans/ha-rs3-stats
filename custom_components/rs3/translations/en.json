@@ -14,6 +14,10 @@
         },
         "abort": {
             "already_configured": "This player has already been added. You can only add a player once."
+        },
+        "error": {
+            "player_not_found": "This player could not be found. Check the spelling.",
+            "cannot_connect": "Could not reach the RuneScape servers. Try again later."
         }
     }
 }
