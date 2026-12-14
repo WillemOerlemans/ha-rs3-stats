@@ -10,7 +10,7 @@ check:
     uv run ruff format
     uv run ruff check --fix
     uv run mypy
-    # uv run pytest   # aanzetten zodra er een tests/-map is (zonder tests faalt pytest)
+    uv run pytest
 
 # Copy custom_components/rs3 to Home Assistant (restart HA afterwards)
 deploy:
