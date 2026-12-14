@@ -4,7 +4,22 @@ from custom_components.rs3.calc import (
     combat_level,
     level_from_xp,
     parse_player,
+    parse_ranks,
+    parse_runescore,
 )
+
+HISCORE = {
+    'skills': [
+        {'name': 'Overall', 'rank': 1000},
+        {'name': 'Attack', 'rank': 2000},
+        {'name': 'Hitpoints', 'rank': 3000},
+        {'name': 'Fishing', 'rank': -1},
+    ],
+    'activities': [
+        {'name': 'Bounty Hunter', 'score': -1},
+        {'name': 'RuneScore', 'score': 12345},
+    ],
+}
 
 
 def test_level_99_at_13_034_431_xp() -> None:
@@ -41,16 +56,42 @@ def test_parse_player_totals() -> None:
         'name': 'Testje',
         'qp': 12,
         'skills': {
-            'attack': {'level': 99, 'fine_xp': 130_344_310},  # 13_034_431 XP
-            'fishing': {'level': 50, 'fine_xp': 1_016_710},  # 101_671 XP
+            'attack': {'level': 99, 'fine_xp': 130_344_310},
+            'fishing': {'level': 50, 'fine_xp': 1_016_710},
         },
     }
     stats = parse_player(data)
 
     assert stats.name == 'Testje'
     assert stats.quest_points == 12
-    assert stats.total_xp == 13_136_102  # 13_034_431 + 101_671
-    assert stats.total_level == 149  # 99 + 50, de rest staat op 0
-    # 99 + 50 + 27 skills zonder XP die virtueel level 1 krijgen
+    assert stats.total_xp == 13_136_102
+    assert stats.total_level == 149
     assert stats.virtual_total_level == 176
     assert stats.skills['fishing'].virtual_level == 50
+
+
+def test_parse_ranks_uses_hiscore_names() -> None:
+    ranks = parse_ranks(HISCORE)
+    assert ranks['overall'] == 1000
+    assert ranks['hitpoints'] == 3000
+    assert 'fishing' not in ranks
+
+
+def test_parse_runescore() -> None:
+    score = parse_runescore(HISCORE)
+    assert score == 12345
+
+
+def test_parse_runescore_missing() -> None:
+    score = parse_runescore({'activities': []})
+    assert score is None
+
+
+def test_parse_ranks_missing_overall() -> None:
+    ranks = parse_ranks({'skills': [{'name': 'Attack', 'rank': 2000}]})
+    assert 'overall' not in ranks
+
+
+def test_parse_empty_hiscore() -> None:
+    assert parse_ranks({}) == {}
+    assert parse_runescore({}) is None

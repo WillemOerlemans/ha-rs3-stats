@@ -48,6 +48,12 @@
             },
             "xp_this_month": {
                 "name": "XP this month"
+            },
+            "rank": {
+                "name": "Rank"
+            },
+            "runescore": {
+                "name": "RuneScore"
             }
         }
     }

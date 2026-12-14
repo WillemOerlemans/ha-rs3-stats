@@ -50,3 +50,20 @@ class RS3Client:
             raise RS3Error(msg) from err
 
         return data
+
+    async def async_get_hiscores(self) -> dict[str, Any]:
+        """Fetch the hiscores of the player."""
+        name = quote(self._player)
+        url = f'{HISCORES_URL}?player={name}'
+
+        try:
+            async with self._session.get(
+                url, headers=HEADERS, timeout=TIMEOUT
+            ) as response:
+                response.raise_for_status()
+                data: dict[str, Any] = await response.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            msg = f'Could not fetch hiscores for {self._player}: {err}'
+            raise RS3Error(msg) from err
+
+        return data

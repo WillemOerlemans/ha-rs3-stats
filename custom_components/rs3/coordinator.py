@@ -12,8 +12,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import RS3Client, RS3Error
-from .calc import PlayerStats, parse_player
-from .const import DOMAIN, STORAGE_VERSION
+from .calc import PlayerStats, parse_player, parse_ranks, parse_runescore
+from .const import DOMAIN, STORAGE_VERSION, storage_key
 from .gains import (
     Tracker,
     XpGains,
@@ -32,6 +32,8 @@ class RS3Data:
 
     stats: PlayerStats
     gains: XpGains
+    ranks: dict[str, int]
+    runescore: int | None
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -55,7 +57,7 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         )
         self._client = client
         self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, f'{DOMAIN}.{entry.entry_id}'
+            hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
         self._tracker: Tracker | None = None
 
@@ -73,6 +75,11 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             msg = f'Error fetching data: {err}'
             raise UpdateFailed(msg) from err
         stats = parse_player(raw)
+        try:
+            hiscore = await self._client.async_get_hiscores()
+        except RS3Error as err:
+            _LOGGER.debug('Could not fetch hiscores: %s', err)
+            hiscore = {}
 
         xp = {key: skill.xp for key, skill in stats.skills.items()}
         today = dt_util.now().date()
@@ -80,4 +87,9 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         if tracker != self._tracker:
             self._tracker = tracker
             await self._store.async_save(tracker_to_dict(tracker))
-        return RS3Data(stats=stats, gains=gains_from(tracker, xp))
+        return RS3Data(
+            stats=stats,
+            gains=gains_from(tracker, xp),
+            ranks=parse_ranks(hiscore),
+            runescore=parse_runescore(hiscore),
+        )

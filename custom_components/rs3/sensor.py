@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorEntity,
@@ -22,7 +23,7 @@ from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 class RS3SensorEntityDescription(SensorEntityDescription):
     """Describes one RS3 sensor."""
 
-    value_fn: Callable[[RS3Data], int]
+    value_fn: Callable[[RS3Data], int | None]
 
 
 SENSORS: tuple[RS3SensorEntityDescription, ...] = (
@@ -94,6 +95,20 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         icon='mdi:calendar-month',
         value_fn=lambda data: sum(data.gains.month.values()),
     ),
+    RS3SensorEntityDescription(
+        key='rank',
+        translation_key='rank',
+        state_class=SensorStateClass.MEASUREMENT,
+        icon='mdi:podium',
+        value_fn=lambda data: data.ranks.get('overall'),
+    ),
+    RS3SensorEntityDescription(
+        key='runescore',
+        translation_key='runescore',
+        state_class=SensorStateClass.MEASUREMENT,
+        icon='mdi:star-circle',
+        value_fn=lambda data: data.runescore,
+    ),
 )
 
 GAIN_NAMES: dict[str, str] = {
@@ -131,15 +146,16 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
         self._attr_device_info = _device_info(coordinator)
 
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int | None:
         """Return the current value."""
         return self.entity_description.value_fn(self.coordinator.data)
 
 
 class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
-    """Level, XP or XP today of one skill."""
+    """Level, XP or XP gained of one skill."""
 
     _attr_has_entity_name = True
+    _unrecorded_attributes = frozenset({'rank'})
 
     def __init__(
         self, coordinator: RS3Coordinator, skill_key: str, skill_name: str, kind: str
@@ -169,7 +185,7 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
             self._attr_name = f'{skill_name} level'
 
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int | None:
         """Return the current value."""
         if self._kind in GAIN_NAMES:
             gains: dict[str, int] = getattr(self.coordinator.data.gains, self._kind)
@@ -178,6 +194,13 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
         if self._kind == 'xp':
             return skill.xp
         return skill.virtual_level
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the rank as an attribute of the level sensor."""
+        if self._kind != 'level':
+            return None
+        return {'rank': self.coordinator.data.ranks.get(self._skill_key)}
 
 
 async def async_setup_entry(
