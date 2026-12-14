@@ -36,6 +36,18 @@
             },
             "quest_points": {
                 "name": "Questpunten"
+            },
+            "xp_today": {
+                "name": "XP vandaag"
+            },
+            "xp_yesterday": {
+                "name": "XP gisteren"
+            },
+            "xp_this_week": {
+                "name": "XP deze week"
+            },
+            "xp_this_month": {
+                "name": "XP deze maand"
             }
         }
     }

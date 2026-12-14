@@ -13,16 +13,16 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .calc import SKILLS, PlayerStats
+from .calc import SKILLS
 from .const import DOMAIN
-from .coordinator import RS3ConfigEntry, RS3Coordinator
+from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 
 
 @dataclass(frozen=True, kw_only=True)
 class RS3SensorEntityDescription(SensorEntityDescription):
     """Describes one RS3 sensor."""
 
-    value_fn: Callable[[PlayerStats], int]
+    value_fn: Callable[[RS3Data], int]
 
 
 SENSORS: tuple[RS3SensorEntityDescription, ...] = (
@@ -32,37 +32,76 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         native_unit_of_measurement='XP',
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon='mdi:sword-cross',
-        value_fn=lambda stats: stats.total_xp,
+        value_fn=lambda data: data.stats.total_xp,
     ),
     RS3SensorEntityDescription(
         key='total_level',
         translation_key='total_level',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:trophy',
-        value_fn=lambda stats: stats.total_level,
+        value_fn=lambda data: data.stats.total_level,
     ),
     RS3SensorEntityDescription(
         key='virtual_total_level',
         translation_key='virtual_total_level',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:trophy',
-        value_fn=lambda stats: stats.virtual_total_level,
+        value_fn=lambda data: data.stats.virtual_total_level,
     ),
     RS3SensorEntityDescription(
         key='combat_level',
         translation_key='combat_level',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:shield',
-        value_fn=lambda stats: stats.combat_level,
+        value_fn=lambda data: data.stats.combat_level,
     ),
     RS3SensorEntityDescription(
         key='quest_points',
         translation_key='quest_points',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:flag',
-        value_fn=lambda stats: stats.quest_points,
+        value_fn=lambda data: data.stats.quest_points,
+    ),
+    RS3SensorEntityDescription(
+        key='xp_today',
+        translation_key='xp_today',
+        native_unit_of_measurement='XP',
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon='mdi:calendar-today',
+        value_fn=lambda data: sum(data.gains.today.values()),
+    ),
+    RS3SensorEntityDescription(
+        key='xp_yesterday',
+        translation_key='xp_yesterday',
+        native_unit_of_measurement='XP',
+        state_class=SensorStateClass.MEASUREMENT,
+        icon='mdi:history',
+        value_fn=lambda data: sum(data.gains.yesterday.values()),
+    ),
+    RS3SensorEntityDescription(
+        key='xp_this_week',
+        translation_key='xp_this_week',
+        native_unit_of_measurement='XP',
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon='mdi:calendar-week',
+        value_fn=lambda data: sum(data.gains.week.values()),
+    ),
+    RS3SensorEntityDescription(
+        key='xp_this_month',
+        translation_key='xp_this_month',
+        native_unit_of_measurement='XP',
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon='mdi:calendar-month',
+        value_fn=lambda data: sum(data.gains.month.values()),
     ),
 )
+
+GAIN_NAMES: dict[str, str] = {
+    'today': 'XP today',
+    'yesterday': 'XP yesterday',
+    'week': 'XP this week',
+    'month': 'XP this month',
+}
 
 
 def _device_info(coordinator: RS3Coordinator) -> DeviceInfo:
@@ -98,7 +137,7 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
 
 
 class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
-    """Level or XP of one skill."""
+    """Level, XP or XP today of one skill."""
 
     _attr_has_entity_name = True
 
@@ -117,6 +156,14 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
             self._attr_name = f'{skill_name} XP'
             self._attr_native_unit_of_measurement = 'XP'
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        elif kind in GAIN_NAMES:
+            self._attr_name = f'{skill_name} {GAIN_NAMES[kind]}'
+            self._attr_native_unit_of_measurement = 'XP'
+            self._attr_entity_registry_enabled_default = False
+            if kind == 'yesterday':
+                self._attr_state_class = SensorStateClass.MEASUREMENT
+            else:
+                self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         else:
             self._attr_state_class = SensorStateClass.MEASUREMENT
             self._attr_name = f'{skill_name} level'
@@ -124,7 +171,10 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
     @property
     def native_value(self) -> int:
         """Return the current value."""
-        skill = self.coordinator.data.skills[self._skill_key]
+        if self._kind in GAIN_NAMES:
+            gains: dict[str, int] = getattr(self.coordinator.data.gains, self._kind)
+            return gains.get(self._skill_key, 0)
+        skill = self.coordinator.data.stats.skills[self._skill_key]
         if self._kind == 'xp':
             return skill.xp
         return skill.virtual_level
@@ -143,4 +193,6 @@ async def async_setup_entry(
     for skill_key, skill_name in SKILLS:
         entities.append(RS3SkillSensor(coordinator, skill_key, skill_name, 'level'))
         entities.append(RS3SkillSensor(coordinator, skill_key, skill_name, 'xp'))
+        for kind in GAIN_NAMES:
+            entities.append(RS3SkillSensor(coordinator, skill_key, skill_name, kind))
     async_add_entities(entities)
