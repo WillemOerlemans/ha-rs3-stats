@@ -4,6 +4,7 @@ from custom_components.rs3.calc import (
     SKILLS,
     combat_level,
     level_from_xp,
+    level_progress,
     parse_clues,
     parse_minigames,
     parse_player,
@@ -143,3 +144,25 @@ def test_empty_hiscores() -> None:
     assert parse_runescore({}) is None
     assert parse_clues({}) == {tier: 0 for tier in CLUE_TIERS}
     assert parse_minigames({}) == {}
+
+
+def test_progress_towards_next_level() -> None:
+    xp_to_next, progress = level_progress(21_914_651, 104, elite=False)
+    assert xp_to_next == 1_696_355
+    assert progress == 23.8
+
+
+def test_progress_at_max_xp() -> None:
+    assert level_progress(200_000_000, 120, elite=False) == (0, 100.0)
+
+
+def test_invention_uses_elite_table() -> None:
+    xp_to_next, progress = level_progress(151_000_000, 140, elite=True)
+    assert xp_to_next == 2_104_021
+    assert progress == 50.1
+
+
+def test_xp_is_equal_to_next_level() -> None:
+    xp_to_next, progress = level_progress(83, 2, elite=False)
+    assert xp_to_next == 91
+    assert progress == 0.0

@@ -352,3 +352,28 @@ def parse_minigames(hiscore: dict[str, Any]) -> dict[str, int]:
         for name, score in scores.items()
         if score > 0 and not name.startswith('clue scrolls') and name != 'runescore'
     }
+
+
+def level_progress(xp: int, virtual_level: int, elite: bool) -> tuple[int, float]:
+    """Return XP to next level and percentage progress to next level."""
+    table: Sequence[int]
+    if elite:
+        table = ELITE_XP_TABLE
+        max_level = 150
+    else:
+        table = XP_TABLE
+        max_level = 120
+
+    if xp >= MAX_XP:
+        return 0, 100.0
+
+    if virtual_level >= max_level:
+        start_xp = table[max_level]
+        goal_xp = MAX_XP
+    else:
+        start_xp = table[virtual_level]
+        goal_xp = table[virtual_level + 1]
+
+    xp_to_next = goal_xp - xp
+    progress = round((xp - start_xp) / (goal_xp - start_xp) * 100, 1)
+    return xp_to_next, progress
