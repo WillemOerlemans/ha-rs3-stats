@@ -291,3 +291,30 @@ def parse_player(data: dict[str, Any]) -> PlayerStats:
         quest_points=int(data.get('qp', 0)),
         skills=skills,
     )
+
+
+def parse_ranks(hiscore: dict[str, Any]) -> dict[str, int]:
+    """Return the rank per skill key, plus 'overall'.
+
+    Skills without a rank (-1) are left out.
+    """
+    by_name = {
+        entry['name'].lower(): int(entry['rank']) for entry in hiscore.get('skills', [])
+    }
+    ranks: dict[str, int] = {}
+    for key, name in SKILLS:
+        rank = by_name.get(name.lower(), by_name.get(key, -1))
+        if rank > 0:
+            ranks[key] = rank
+    overall = by_name.get('overall', -1)
+    if overall > 0:
+        ranks['overall'] = overall
+    return ranks
+
+
+def parse_runescore(hiscore: dict[str, Any]) -> int | None:
+    """Return the RuneScore, or None if it is not there."""
+    for entry in hiscore.get('activities', []):
+        if entry.get('name', '').lower() == 'runescore':
+            return int(entry.get('score', 0))
+    return None
