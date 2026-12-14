@@ -51,4 +51,12 @@ types = ["python"]
 pass_filenames = false
 stages = ["pre-push"]
 
-# pytest: add a hook here once there is a tests/ folder (see the Minikino prek.toml).
+# pytest
+[[repos.hooks]]
+id = "pytest"
+name = "pytest"
+entry = "uv run pytest"
+language = "system"
+pass_filenames = false
+always_run = true
+stages = ["pre-push"]
