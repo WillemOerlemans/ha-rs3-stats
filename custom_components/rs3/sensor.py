@@ -111,13 +111,6 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
     ),
 )
 
-GAIN_NAMES: dict[str, str] = {
-    'today': 'XP today',
-    'yesterday': 'XP yesterday',
-    'week': 'XP this week',
-    'month': 'XP this month',
-}
-
 
 def _device_info(coordinator: RS3Coordinator) -> DeviceInfo:
     """Return the device info for this player."""
@@ -155,7 +148,7 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
     """Level, XP or XP gained of one skill."""
 
     _attr_has_entity_name = True
-    _unrecorded_attributes = frozenset({'rank'})
+    _unrecorded_attributes = frozenset({'rank', 'today', 'yesterday', 'week', 'month'})
 
     def __init__(
         self, coordinator: RS3Coordinator, skill_key: str, skill_name: str, kind: str
@@ -172,14 +165,6 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
             self._attr_name = f'{skill_name} XP'
             self._attr_native_unit_of_measurement = 'XP'
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif kind in GAIN_NAMES:
-            self._attr_name = f'{skill_name} {GAIN_NAMES[kind]}'
-            self._attr_native_unit_of_measurement = 'XP'
-            self._attr_entity_registry_enabled_default = False
-            if kind == 'yesterday':
-                self._attr_state_class = SensorStateClass.MEASUREMENT
-            else:
-                self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         else:
             self._attr_state_class = SensorStateClass.MEASUREMENT
             self._attr_name = f'{skill_name} level'
@@ -187,9 +172,6 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return the current value."""
-        if self._kind in GAIN_NAMES:
-            gains: dict[str, int] = getattr(self.coordinator.data.gains, self._kind)
-            return gains.get(self._skill_key, 0)
         skill = self.coordinator.data.stats.skills[self._skill_key]
         if self._kind == 'xp':
             return skill.xp
@@ -197,10 +179,16 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Return the rank as an attribute of the level sensor."""
-        if self._kind != 'level':
-            return None
-        return {'rank': self.coordinator.data.ranks.get(self._skill_key)}
+        """Return the rank (level sensor) or the XP gained (XP sensor)."""
+        if self._kind == 'level':
+            return {'rank': self.coordinator.data.ranks.get(self._skill_key)}
+        gains = self.coordinator.data.gains
+        return {
+            'today': gains.today.get(self._skill_key, 0),
+            'yesterday': gains.yesterday.get(self._skill_key, 0),
+            'week': gains.week.get(self._skill_key, 0),
+            'month': gains.month.get(self._skill_key, 0),
+        }
 
 
 async def async_setup_entry(
@@ -216,6 +204,4 @@ async def async_setup_entry(
     for skill_key, skill_name in SKILLS:
         entities.append(RS3SkillSensor(coordinator, skill_key, skill_name, 'level'))
         entities.append(RS3SkillSensor(coordinator, skill_key, skill_name, 'xp'))
-        for kind in GAIN_NAMES:
-            entities.append(RS3SkillSensor(coordinator, skill_key, skill_name, kind))
     async_add_entities(entities)
