@@ -9,6 +9,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
+from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -24,6 +25,7 @@ class RS3SensorEntityDescription(SensorEntityDescription):
     """Describes one RS3 sensor."""
 
     value_fn: Callable[[RS3Data], int | None]
+    attrs_fn: Callable[[RS3Data], dict[str, Any]] | None = None
 
 
 SENSORS: tuple[RS3SensorEntityDescription, ...] = (
@@ -109,6 +111,22 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         icon='mdi:star-circle',
         value_fn=lambda data: data.runescore,
     ),
+    RS3SensorEntityDescription(
+        key='clue_scrolls',
+        translation_key='clue_scrolls',
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon='mdi:treasure-chest',
+        value_fn=lambda data: sum(data.clues.values()),
+        attrs_fn=lambda data: data.clues,
+    ),
+    RS3SensorEntityDescription(
+        key='minigames',
+        translation_key='minigames',
+        state_class=SensorStateClass.MEASUREMENT,
+        icon='mdi:gamepad',
+        value_fn=lambda data: len(data.minigames),
+        attrs_fn=lambda data: data.minigames,
+    ),
 )
 
 
@@ -127,6 +145,7 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
 
     _attr_has_entity_name = True
     entity_description: RS3SensorEntityDescription
+    _unrecorded_attributes = frozenset({MATCH_ALL})
 
     def __init__(
         self, coordinator: RS3Coordinator, description: RS3SensorEntityDescription
@@ -142,6 +161,13 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
     def native_value(self) -> int | None:
         """Return the current value."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return extra attributes, if this sensor has them."""
+        if self.entity_description.attrs_fn is None:
+            return None
+        return self.entity_description.attrs_fn(self.coordinator.data)
 
 
 class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):

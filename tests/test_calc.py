@@ -1,11 +1,15 @@
 from custom_components.rs3.calc import (
+    CLUE_TIERS,
     ELITE_XP_TABLE,
     SKILLS,
     combat_level,
     level_from_xp,
+    parse_clues,
+    parse_minigames,
     parse_player,
     parse_ranks,
     parse_runescore,
+    slugify,
 )
 
 HISCORE = {
@@ -18,6 +22,16 @@ HISCORE = {
     'activities': [
         {'name': 'Bounty Hunter', 'score': -1},
         {'name': 'RuneScore', 'score': 12345},
+    ],
+}
+
+ACTIVITIES = {
+    'activities': [
+        {'name': 'Cow tips', 'rank': -1, 'score': 0},
+        {'name': 'GG: Resource Race', 'rank': 13996, 'score': 312},
+        {'name': 'RuneScore', 'rank': 24400, 'score': 23040},
+        {'name': 'Clue Scrolls (easy)', 'rank': 84813, 'score': 14},
+        {'name': 'Clue Scrolls (master)', 'rank': 45212, 'score': 22},
     ],
 }
 
@@ -95,3 +109,37 @@ def test_parse_ranks_missing_overall() -> None:
 def test_parse_empty_hiscore() -> None:
     assert parse_ranks({}) == {}
     assert parse_runescore({}) is None
+
+
+def test_slugify() -> None:
+    assert slugify('GG: Resource Race') == 'gg_resource_race'
+    assert slugify('B.A Attackers') == 'b_a_attackers'
+    assert slugify('Cow tips') == 'cow_tips'
+    assert slugify('RuneScore') == 'runescore'
+    assert slugify('Clue Scrolls (easy)') == 'clue_scrolls_easy'
+
+
+def test_clues_are_parsed_correctly() -> None:
+    clues = parse_clues(ACTIVITIES)
+    assert clues['easy'] == 14
+    assert clues['master'] == 22
+    assert clues['medium'] == 0
+
+
+def test_runescore_and_clues_are_not_minigames() -> None:
+    minigames = parse_minigames(ACTIVITIES)
+    assert 'runescore' not in minigames
+    assert 'clue_scrolls_easy' not in minigames
+    assert minigames['gg_resource_race'] == 312
+
+
+def test_minigames_score_0_are_not_shown() -> None:
+    minigames = parse_minigames(ACTIVITIES)
+    assert 'cow_tips' not in minigames
+
+
+def test_empty_hiscores() -> None:
+    assert parse_ranks({}) == {}
+    assert parse_runescore({}) is None
+    assert parse_clues({}) == {tier: 0 for tier in CLUE_TIERS}
+    assert parse_minigames({}) == {}

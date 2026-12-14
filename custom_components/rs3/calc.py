@@ -1,5 +1,6 @@
 """Pure calculations on RuneScape player data (no Home Assistant code here)."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -196,6 +197,8 @@ ELITE_XP_TABLE: tuple[int, ...] = (
     194_927_409,
 )
 
+CLUE_TIERS = ('easy', 'medium', 'hard', 'elite', 'master')
+
 
 @dataclass(frozen=True)
 class SkillStats:
@@ -318,3 +321,34 @@ def parse_runescore(hiscore: dict[str, Any]) -> int | None:
         if entry.get('name', '').lower() == 'runescore':
             return int(entry.get('score', 0))
     return None
+
+
+def slugify(name: str) -> str:
+    """Turn 'GG: Resource Race' into 'gg_resource_race'."""
+    return re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_')
+
+
+def _activity_scores(hiscore: dict[str, Any]) -> dict[str, int]:
+    """Return the score per activity name (lower case)."""
+    return {
+        entry['name'].lower(): int(entry['score'])
+        for entry in hiscore.get('activities', [])
+    }
+
+
+def parse_clues(hiscore: dict[str, Any]) -> dict[str, int]:
+    """Return the number of clue scrolls per tier."""
+    scores = _activity_scores(hiscore)
+    return {
+        tier: max(0, scores.get(f'clue scrolls ({tier})', 0)) for tier in CLUE_TIERS
+    }
+
+
+def parse_minigames(hiscore: dict[str, Any]) -> dict[str, int]:
+    """Return the score per minigame, leaving out clues and RuneScore."""
+    scores = _activity_scores(hiscore)
+    return {
+        slugify(name): score
+        for name, score in scores.items()
+        if score > 0 and not name.startswith('clue scrolls') and name != 'runescore'
+    }

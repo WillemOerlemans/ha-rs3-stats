@@ -12,7 +12,14 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import RS3Client, RS3Error
-from .calc import PlayerStats, parse_player, parse_ranks, parse_runescore
+from .calc import (
+    PlayerStats,
+    parse_clues,
+    parse_minigames,
+    parse_player,
+    parse_ranks,
+    parse_runescore,
+)
 from .const import DOMAIN, STORAGE_VERSION, storage_key
 from .gains import (
     Tracker,
@@ -34,6 +41,8 @@ class RS3Data:
     gains: XpGains
     ranks: dict[str, int]
     runescore: int | None
+    clues: dict[str, int]
+    minigames: dict[str, int]
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -60,6 +69,7 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
         self._tracker: Tracker | None = None
+        self._last_hiscore: dict[str, Any] = {}
 
     async def _async_setup(self) -> None:
         """Load the saved tracker."""
@@ -77,9 +87,10 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         stats = parse_player(raw)
         try:
             hiscore = await self._client.async_get_hiscores()
+            self._last_hiscore = hiscore
         except RS3Error as err:
-            _LOGGER.debug('Could not fetch hiscores: %s', err)
-            hiscore = {}
+            _LOGGER.debug('Could not fetch hiscores, using last known: %s', err)
+            hiscore = self._last_hiscore
 
         xp = {key: skill.xp for key, skill in stats.skills.items()}
         today = dt_util.now().date()
@@ -92,4 +103,6 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             gains=gains_from(tracker, xp),
             ranks=parse_ranks(hiscore),
             runescore=parse_runescore(hiscore),
+            clues=parse_clues(hiscore),
+            minigames=parse_minigames(hiscore),
         )
