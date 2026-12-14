@@ -36,6 +36,18 @@
             },
             "quest_points": {
                 "name": "Quest points"
+            },
+            "xp_today": {
+                "name": "XP today"
+            },
+            "xp_yesterday": {
+                "name": "XP yesterday"
+            },
+            "xp_this_week": {
+                "name": "XP this week"
+            },
+            "xp_this_month": {
+                "name": "XP this month"
             }
         }
     }
