@@ -13,16 +13,16 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .calc import SKILLS, PlayerStats
+from .calc import SKILLS
 from .const import DOMAIN
-from .coordinator import RS3ConfigEntry, RS3Coordinator
+from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 
 
 @dataclass(frozen=True, kw_only=True)
 class RS3SensorEntityDescription(SensorEntityDescription):
     """Describes one RS3 sensor."""
 
-    value_fn: Callable[[PlayerStats], int]
+    value_fn: Callable[[RS3Data], int]
 
 
 SENSORS: tuple[RS3SensorEntityDescription, ...] = (
@@ -32,35 +32,35 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         native_unit_of_measurement='XP',
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon='mdi:sword-cross',
-        value_fn=lambda stats: stats.total_xp,
+        value_fn=lambda data: data.stats.total_xp,
     ),
     RS3SensorEntityDescription(
         key='total_level',
         translation_key='total_level',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:trophy',
-        value_fn=lambda stats: stats.total_level,
+        value_fn=lambda data: data.stats.total_level,
     ),
     RS3SensorEntityDescription(
         key='virtual_total_level',
         translation_key='virtual_total_level',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:trophy',
-        value_fn=lambda stats: stats.virtual_total_level,
+        value_fn=lambda data: data.stats.virtual_total_level,
     ),
     RS3SensorEntityDescription(
         key='combat_level',
         translation_key='combat_level',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:shield',
-        value_fn=lambda stats: stats.combat_level,
+        value_fn=lambda data: data.stats.combat_level,
     ),
     RS3SensorEntityDescription(
         key='quest_points',
         translation_key='quest_points',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:flag',
-        value_fn=lambda stats: stats.quest_points,
+        value_fn=lambda data: data.stats.quest_points,
     ),
 )
 
@@ -124,7 +124,7 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
     @property
     def native_value(self) -> int:
         """Return the current value."""
-        skill = self.coordinator.data.skills[self._skill_key]
+        skill = self.coordinator.data.stats.skills[self._skill_key]
         if self._kind == 'xp':
             return skill.xp
         return skill.virtual_level

@@ -2,3 +2,4 @@
 
 DOMAIN = 'rs3'
 CONF_PLAYER = 'player'
+STORAGE_VERSION = 1
