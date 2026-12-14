@@ -54,6 +54,12 @@
             },
             "runescore": {
                 "name": "RuneScore"
+            },
+            "clue_scrolls": {
+                "name": "Clue scrolls"
+            },
+            "minigames": {
+                "name": "Minigames"
             }
         }
     }

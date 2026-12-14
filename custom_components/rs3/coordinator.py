@@ -69,6 +69,7 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
         self._tracker: Tracker | None = None
+        self._last_hiscore: dict[str, Any] = {}
 
     async def _async_setup(self) -> None:
         """Load the saved tracker."""
@@ -86,9 +87,10 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         stats = parse_player(raw)
         try:
             hiscore = await self._client.async_get_hiscores()
+            self._last_hiscore = hiscore
         except RS3Error as err:
-            _LOGGER.debug('Could not fetch hiscores: %s', err)
-            hiscore = {}
+            _LOGGER.debug('Could not fetch hiscores, using last known: %s', err)
+            hiscore = self._last_hiscore
 
         xp = {key: skill.xp for key, skill in stats.skills.items()}
         today = dt_util.now().date()
