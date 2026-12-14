@@ -62,3 +62,6 @@ dev = [
     "pytest-homeassistant-custom-component>=0.13.375",
     "ruff>=0.17.7",
 ]
+
+[tool.pyright]
+reportIncompatibleVariableOverride = false

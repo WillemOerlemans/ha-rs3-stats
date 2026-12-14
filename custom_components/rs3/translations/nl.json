@@ -19,5 +19,24 @@
             "player_not_found": "Deze speler kon niet worden gevonden. Controleer de spelling.",
             "cannot_connect": "Kon geen verbinding maken met de RuneScape servers. Probeer het later opnieuw."
         }
+    },
+    "entity": {
+        "sensor": {
+            "total_xp": {
+                "name": "Totale XP"
+            },
+            "total_level": {
+                "name": "Totaal level"
+            },
+            "combat_level": {
+                "name": "Combat level"
+            },
+            "virtual_total_level": {
+                "name": "Virtueel totaal level"
+            },
+            "quest_points": {
+                "name": "Questpunten"
+            }
+        }
     }
 }

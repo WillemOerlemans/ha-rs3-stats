@@ -19,5 +19,24 @@
             "player_not_found": "This player could not be found. Check the spelling.",
             "cannot_connect": "Could not reach the RuneScape servers. Try again later."
         }
+    },
+    "entity": {
+        "sensor": {
+            "total_xp": {
+                "name": "Total XP"
+            },
+            "total_level": {
+                "name": "Total level"
+            },
+            "combat_level": {
+                "name": "Combat level"
+            },
+            "virtual_total_level": {
+                "name": "Virtual total level"
+            },
+            "quest_points": {
+                "name": "Quest points"
+            }
+        }
     }
 }
