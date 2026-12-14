@@ -12,7 +12,14 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import RS3Client, RS3Error
-from .calc import PlayerStats, parse_player, parse_ranks, parse_runescore
+from .calc import (
+    PlayerStats,
+    parse_clues,
+    parse_minigames,
+    parse_player,
+    parse_ranks,
+    parse_runescore,
+)
 from .const import DOMAIN, STORAGE_VERSION, storage_key
 from .gains import (
     Tracker,
@@ -34,6 +41,8 @@ class RS3Data:
     gains: XpGains
     ranks: dict[str, int]
     runescore: int | None
+    clues: dict[str, int]
+    minigames: dict[str, int]
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -92,4 +101,6 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             gains=gains_from(tracker, xp),
             ranks=parse_ranks(hiscore),
             runescore=parse_runescore(hiscore),
+            clues=parse_clues(hiscore),
+            minigames=parse_minigames(hiscore),
         )
