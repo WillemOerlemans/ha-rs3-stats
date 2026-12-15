@@ -1,2 +1,189 @@
-# ha-rs3-stats
-Unofficial Home Assistant integration for RuneScape 3 player stats (not affiliated with Jagex).
+# RS3 Stats for Home Assistant
+
+Track your **RuneScape 3** progress in Home Assistant: XP and levels for every skill, daily/weekly/monthly XP gains, ranks, RuneScore, clue scrolls, minigames, open quests, your Adventurer's Log, level-up events and your avatar.
+
+Everything is built as small building blocks, so you can make your own RS3 dashboard and automations ("build your own RS3 tracker").
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=WillemOerlemans&repository=ha-rs3-stats&category=integration)
+
+> **Unofficial.** This is a fan-made project. It is not affiliated with, endorsed by or supported by Jagex.
+> RuneScape is a registered trademark of Jagex Ltd. All game data comes from Jagex's public RuneMetrics and hiscores pages.
+
+---
+
+## Features
+
+- **One sensor per skill** (29): XP as the state, with level, virtual level, rank, XP to next level, progress and XP gained today/yesterday/this week/this month as attributes.
+- **Totals**: total XP, total level, virtual total level, combat level, quest points.
+- **XP gains**: today, yesterday, this week, this month (survive restarts).
+- **Hiscores**: overall rank, RuneScore, clue scrolls per tier, minigame scores.
+- **Quests**: number of open quests, with the full list (difficulty, quest points, whether you can start it now, wiki link).
+- **Adventurer's Log**: the latest 20 entries.
+- **Events** for automations: a new Adventurer's Log entry, and every level-up.
+- **Avatar** as an image entity.
+- Long-term statistics on all XP sensors, so the built-in *Statistics graph* card can show XP per day, week or month.
+- English and Dutch translations.
+
+## Requirements
+
+- Home Assistant **2026.3** or newer.
+- Your **RuneMetrics profile must be public**, otherwise Jagex does not share your stats.
+- For the Adventurer's Log and its events: turn on **RuneMetrics Event Log** in the game (*Settings → Gameplay → Chat & Social*).
+
+## Installation
+
+### HACS (recommended)
+
+1. Click the button above, or in HACS go to **⋮ → Custom repositories**, add `https://github.com/WillemOerlemans/ha-rs3-stats` with type **Integration**.
+2. Search for **RS3 Stats** in HACS and download it.
+3. Restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/rs3` into the `custom_components` folder of your Home Assistant configuration and restart.
+
+## Configuration
+
+[![Open your Home Assistant instance and start setting up RS3 Stats.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=rs3)
+
+**Settings → Devices & services → Add integration → RS3 Stats**, then enter a player name. You can add more than one player; each player becomes its own device.
+
+## Entities
+
+Entity IDs start with the player name, for example `sensor.zezima_total_xp`. The exact IDs depend on the language of your Home Assistant at the moment you add the player.
+
+### Skills (29 sensors)
+
+State: **XP** of the skill. Attributes:
+
+| Attribute | Meaning |
+|---|---|
+| `level` | Official level (max 99 or 120) |
+| `virtual_level` | Level calculated from XP, up to 120 (Invention 150) |
+| `rank` | Hiscores rank for this skill |
+| `xp_to_next` | XP needed for the next level (above the max level: to 200M) |
+| `progress` | Progress towards that goal, in percent |
+| `today`, `yesterday`, `week`, `month` | XP gained in that period |
+
+### Player sensors
+
+| Sensor | State | Attributes |
+|---|---|---|
+| Total XP | total XP | |
+| Total level | official total level | |
+| Virtual total level | sum of virtual levels | |
+| Combat level | combat level | |
+| Quest points | quest points | `max` |
+| XP today / yesterday / this week / this month | XP gained | |
+| Rank | overall hiscores rank | |
+| RuneScore | RuneScore | |
+| Clue scrolls | total clues completed | `easy`, `medium`, `hard`, `elite`, `master` |
+| Minigames | number of minigames with a score | one attribute per minigame |
+| Open quests | number of quests not completed | `completed`, `started`, `not_started`, `can_start`, `open` (list) |
+| Recent activity | newest Adventurer's Log entry | `activities` (latest 20) |
+
+Attributes are not stored in the recorder database, so they do not grow your database.
+
+### Events
+
+| Entity | Event type | Event data |
+|---|---|---|
+| Adventurer's Log | `activity` | `date`, `text`, `details`, `type` |
+| Level up | `level_up` | `skill`, `level` |
+
+Events only fire for things that happen while Home Assistant is running. Right after a restart nothing fires, so you never get a flood of old notifications.
+
+### Image
+
+| Entity | |
+|---|---|
+| Avatar | the player's chat head |
+
+## Examples
+
+### Notification on a level-up
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.zezima_level_up
+    not_from: unavailable
+actions:
+  - action: notify.notify
+    data:
+      title: "RuneScape level-up! 🎉"
+      message: >
+        {{ trigger.to_state.attributes.skill }}
+        {{ trigger.to_state.attributes.level }}
+```
+
+### Notification on a new Adventurer's Log entry
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.zezima_adventurer_s_log
+    not_from: unavailable
+actions:
+  - action: notify.notify
+    data:
+      title: "Adventurer's Log"
+      message: "{{ trigger.to_state.attributes.text }}"
+```
+
+### XP per day for one skill
+
+```yaml
+type: statistics-graph
+entities:
+  - sensor.zezima_fishing
+stat_types:
+  - change
+period: day
+days_to_show: 30
+chart_type: bar
+```
+
+### Level of a skill in a template
+
+```jinja
+{{ state_attr('sensor.zezima_attack', 'virtual_level') }}
+```
+
+## How it works
+
+Once an hour the integration asks Jagex for:
+
+- RuneMetrics player data (skills, quests),
+- the hiscores (ranks, RuneScore, clues, minigames),
+- RuneMetrics player events (Adventurer's Log).
+
+Jagex caches RuneMetrics data for about 10 minutes, so polling more often would not give newer data. If the hiscores or the Adventurer's Log are temporarily unavailable, the last known values are kept. To update right now, use the action `homeassistant.update_entity` on one of the sensors.
+
+XP gains (today, week, month) are calculated by the integration itself and saved in Home Assistant's storage, so they survive a restart.
+
+## Troubleshooting
+
+- **"Player not found"** while adding: check the spelling, and make sure the RuneMetrics profile is public.
+- **Recent activity stays empty**: turn on *RuneMetrics Event Log* in the game settings.
+- **Debug logging**:
+  ```yaml
+  logger:
+    logs:
+      custom_components.rs3: debug
+  ```
+
+## Contributing
+
+Issues and pull requests are welcome. Development uses [uv](https://docs.astral.sh/uv/), ruff, mypy (strict) and pytest:
+
+```bash
+uv sync
+uv run ruff check
+uv run mypy
+uv run pytest
+```
+
+## License
+
+See [LICENSE](LICENSE).
