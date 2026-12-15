@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PLAYER
+from .const import CONF_PLAYER, entity_id_for
 from .coordinator import RS3ConfigEntry
 from .sensor import _device_info
 
@@ -24,6 +24,7 @@ class RS3Avatar(ImageEntity):
         """Initialize the image."""
         super().__init__(hass)
         self._attr_unique_id = f'{entry.entry_id}_avatar'
+        self.entity_id = entity_id_for('image', entry.title, 'avatar')
         self._attr_device_info = _device_info(entry.runtime_data)
         self._attr_image_url = AVATAR_URL.format(quote(entry.data[CONF_PLAYER]))
         self._attr_image_last_updated = dt_util.utcnow()
