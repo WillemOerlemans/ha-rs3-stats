@@ -52,7 +52,7 @@ Copy `custom_components/rs3` into the `custom_components` folder of your Home As
 
 ## Entities
 
-Entity IDs start with the player name, for example `sensor.zezima_total_xp`. The exact IDs depend on the language of your Home Assistant at the moment you add the player.
+Entity IDs start with the player name, for example `sensor.zezima_total_xp`. The IDs are always English, whatever the language of your Home Assistant; the names are translated. (Players added before v0.2.0 keep their old IDs; remove and re-add the player to get the new ones.)
 
 ### Skills (29 sensors)
 
@@ -124,7 +124,7 @@ actions:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: event.zezima_adventurer_s_log
+    entity_id: event.zezima_adventurers_log
     not_from: unavailable
 actions:
   - action: notify.notify

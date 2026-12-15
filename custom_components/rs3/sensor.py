@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .calc import SKILLS, level_progress
-from .const import DOMAIN
+from .const import DOMAIN, entity_id_for
 from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 
 
@@ -177,6 +177,9 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
         self.entity_description = description
         player_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f'{player_id}_{description.key}'
+        self.entity_id = entity_id_for(
+            'sensor', coordinator.config_entry.title, description.key
+        )
         self._attr_device_info = _device_info(coordinator)
 
     @property
@@ -208,6 +211,9 @@ class RS3SkillSensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
         self._skill_key = skill_key
         player_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f'{player_id}_{skill_key}_xp'
+        self.entity_id = entity_id_for(
+            'sensor', coordinator.config_entry.title, skill_name
+        )
         self._attr_device_info = _device_info(coordinator)
         self._attr_name = skill_name
 

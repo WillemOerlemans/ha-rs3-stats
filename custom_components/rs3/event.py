@@ -6,6 +6,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .calc import SKILLS
+from .const import entity_id_for
 from .coordinator import RS3ConfigEntry, RS3Coordinator
 from .sensor import _device_info
 
@@ -25,6 +26,9 @@ class RS3ActivityEvent(CoordinatorEntity[RS3Coordinator], EventEntity):
         super().__init__(coordinator)
         player_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f'{player_id}_adventurers_log'
+        self.entity_id = entity_id_for(
+            'event', coordinator.config_entry.title, 'adventurers_log'
+        )
         self._attr_device_info = _device_info(coordinator)
 
     @callback
@@ -48,6 +52,9 @@ class RS3LevelUpEvent(CoordinatorEntity[RS3Coordinator], EventEntity):
         super().__init__(coordinator)
         player_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f'{player_id}_level_up'
+        self.entity_id = entity_id_for(
+            'event', coordinator.config_entry.title, 'level_up'
+        )
         self._attr_device_info = _device_info(coordinator)
 
     @callback
