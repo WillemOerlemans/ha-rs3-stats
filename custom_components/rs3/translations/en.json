@@ -63,6 +63,9 @@
             },
             "quests": {
                 "name": "Open quests"
+            },
+            "recent_activity": {
+                "name": "Recent activity"
             }
         }
     }

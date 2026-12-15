@@ -24,7 +24,7 @@ from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 class RS3SensorEntityDescription(SensorEntityDescription):
     """Describes one RS3 sensor."""
 
-    value_fn: Callable[[RS3Data], int | None]
+    value_fn: Callable[[RS3Data], int | str | None]
     attrs_fn: Callable[[RS3Data], dict[str, Any]] | None = None
 
 
@@ -142,6 +142,13 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
             'open': data.quests.open,
         },
     ),
+    RS3SensorEntityDescription(
+        key='recent_activity',
+        translation_key='recent_activity',
+        icon='mdi:book-open-variant',
+        value_fn=lambda data: data.activities[0]['text'] if data.activities else None,
+        attrs_fn=lambda data: {'activities': data.activities},
+    ),
 )
 
 
@@ -173,7 +180,7 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
         self._attr_device_info = _device_info(coordinator)
 
     @property
-    def native_value(self) -> int | None:
+    def native_value(self) -> int | str | None:
         """Return the current value."""
         return self.entity_description.value_fn(self.coordinator.data)
 

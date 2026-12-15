@@ -67,3 +67,20 @@ class RS3Client:
             raise RS3Error(msg) from err
 
         return data
+
+    async def async_get_player_events(self) -> dict[str, Any]:
+        """Return the last 20 Adventurer's Log events."""
+        name = quote(self._player)
+        url = f'{BASE_URL}/playerEvents/{name}'
+
+        try:
+            async with self._session.get(
+                url, headers=HEADERS, timeout=TIMEOUT
+            ) as response:
+                response.raise_for_status()
+                data: dict[str, Any] = await response.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            msg = f'Could not fetch events for {self._player}: {err}'
+            raise RS3Error(msg) from err
+
+        return data
