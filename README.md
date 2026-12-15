@@ -32,10 +32,12 @@ Everything is built as small building blocks, so you can make your own RS3 dashb
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace / HACS (recommended)
 
-1. Click the button above, or in HACS go to **⋮ → Custom repositories**, add `https://github.com/WillemOerlemans/ha-rs3-stats` with type **Integration**.
-2. Search for **RS3 Stats** in HACS and download it.
+Since Home Assistant 2026.11, HACS is built in as the **Marketplace**.
+
+1. Click the button above, or go to **Settings → Marketplace → Add via link** and paste `https://github.com/WillemOerlemans/ha-rs3-stats`. Adding a custom repository asks you to connect a GitHub account once.
+2. Open **RS3 Stats** and click **Install**.
 3. Restart Home Assistant.
 
 ### Manual
@@ -149,6 +151,23 @@ chart_type: bar
 ```jinja
 {{ state_attr('sensor.zezima_attack', 'virtual_level') }}
 ```
+
+## Dashboard cards
+
+Ready-made cards are in [`examples/cards`](examples/cards). Each part comes in two flavours:
+
+| File | Needs | What you get |
+|---|---|---|
+| [`skills-basic.yaml`](examples/cards/skills-basic.yaml) | nothing (built-in Markdown card) | a table with every skill: icon, level, XP, XP today and rank |
+| [`skills-advanced.yaml`](examples/cards/skills-advanced.yaml) | [button-card](https://github.com/custom-cards/button-card) | a tile per skill with a progress bar, XP today and rank; 2 columns on a phone, 4 on a tablet, 6 on a computer |
+
+Both cards find your players by themselves. With more than one player, the advanced card shows the first one; make one card per player and set `variables: player:` to the player name. The comments at the top of each file explain where to paste what.
+
+![Advanced skills card](examples/cards/images/skills-advanced.png)
+
+![Basic skills card](examples/cards/images/skills-basic.png)
+
+Skill icons are loaded from the [RuneScape Wiki](https://runescape.wiki); they are not part of this integration.
 
 ## How it works
 
