@@ -8,6 +8,7 @@ from custom_components.rs3.calc import (
     parse_clues,
     parse_minigames,
     parse_player,
+    parse_quests,
     parse_ranks,
     parse_runescore,
     slugify,
@@ -24,6 +25,47 @@ HISCORE = {
         {'name': 'Bounty Hunter', 'score': -1},
         {'name': 'RuneScore', 'score': 12345},
     ],
+}
+
+QUESTS = {
+    'qp_max': 10,
+    'quests': {
+        '1': {
+            'title': "Cook's Assistant",
+            'difficulty': 0,
+            'qp': 1,
+            'eligible': True,
+            'status': 'COMPLETED',
+        },
+        '2': {
+            'title': 'Dragon Slayer',
+            'difficulty': 2,
+            'qp': 2,
+            'eligible': True,
+            'status': 'NOT_STARTED',
+        },
+        '3': {
+            'title': 'Plague City',
+            'difficulty': 0,
+            'qp': 1,
+            'eligible': True,
+            'status': 'STARTED',
+        },
+        '4': {
+            'title': 'While Guthix Sleeps',
+            'difficulty': 4,
+            'qp': 5,
+            'eligible': False,
+            'status': 'NOT_STARTED',
+        },
+        '5': {
+            'title': 'Some quest series',
+            'difficulty': 250,
+            'qp': 0,
+            'eligible': True,
+            'status': 'NOT_STARTED',
+        },
+    },
 }
 
 ACTIVITIES = {
@@ -166,3 +208,44 @@ def test_xp_is_equal_to_next_level() -> None:
     xp_to_next, progress = level_progress(83, 2, elite=False)
     assert xp_to_next == 91
     assert progress == 0.0
+
+
+def test_quest_group_does_not_count() -> None:
+    quests = parse_quests(QUESTS)
+    assert quests.completed == 1
+    assert quests.started == 1
+    assert quests.not_started == 2
+    assert quests.can_start == 2
+
+
+def test_quest_order() -> None:
+    quests = parse_quests(QUESTS)
+    quest_titles = [q['title'] for q in quests.open]
+    assert quest_titles == [
+        'Plague City',
+        'Dragon Slayer',
+        'While Guthix Sleeps',
+    ]
+
+
+def test_wiki_links_correctly() -> None:
+    quests = parse_quests(QUESTS)
+    quest_links = [q['wiki'] for q in quests.open]
+    assert quest_links == [
+        'https://runescape.wiki/w/Plague_City',
+        'https://runescape.wiki/w/Dragon_Slayer',
+        'https://runescape.wiki/w/While_Guthix_Sleeps',
+    ]
+
+
+def test_open_quests_count() -> None:
+    quests = parse_quests(QUESTS)
+    assert len(quests.open) == 3
+
+
+def test_parse_quests_empty() -> None:
+    quests = parse_quests({})
+    assert quests.completed == 0
+    assert quests.can_start == 0
+    assert quests.open == []
+    assert quests.quest_points_max == 0

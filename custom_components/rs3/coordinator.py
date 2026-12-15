@@ -14,9 +14,11 @@ from homeassistant.util import dt as dt_util
 from .api import RS3Client, RS3Error
 from .calc import (
     PlayerStats,
+    QuestSummary,
     parse_clues,
     parse_minigames,
     parse_player,
+    parse_quests,
     parse_ranks,
     parse_runescore,
 )
@@ -43,6 +45,7 @@ class RS3Data:
     runescore: int | None
     clues: dict[str, int]
     minigames: dict[str, int]
+    quests: QuestSummary
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -105,4 +108,5 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             runescore=parse_runescore(hiscore),
             clues=parse_clues(hiscore),
             minigames=parse_minigames(hiscore),
+            quests=parse_quests(raw),
         )

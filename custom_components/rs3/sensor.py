@@ -64,6 +64,7 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:flag',
         value_fn=lambda data: data.stats.quest_points,
+        attrs_fn=lambda data: {'max': data.quests.quest_points_max},
     ),
     RS3SensorEntityDescription(
         key='xp_today',
@@ -126,6 +127,20 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         icon='mdi:gamepad',
         value_fn=lambda data: len(data.minigames),
         attrs_fn=lambda data: data.minigames,
+    ),
+    RS3SensorEntityDescription(
+        key='quests',
+        translation_key='quests',
+        state_class=SensorStateClass.MEASUREMENT,
+        icon='mdi:script-text',
+        value_fn=lambda data: len(data.quests.open),
+        attrs_fn=lambda data: {
+            'completed': data.quests.completed,
+            'started': data.quests.started,
+            'not_started': data.quests.not_started,
+            'can_start': data.quests.can_start,
+            'open': data.quests.open,
+        },
     ),
 )
 

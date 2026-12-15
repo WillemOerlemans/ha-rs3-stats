@@ -4,6 +4,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote
 
 MAX_XP = 200_000_000
 
@@ -199,6 +200,15 @@ ELITE_XP_TABLE: tuple[int, ...] = (
 
 CLUE_TIERS = ('easy', 'medium', 'hard', 'elite', 'master')
 
+DIFFICULTIES = {
+    0: 'Novice',
+    1: 'Intermediate',
+    2: 'Experienced',
+    3: 'Master',
+    4: 'Grandmaster',
+}
+QUEST_GROUP = 250
+
 
 @dataclass(frozen=True)
 class SkillStats:
@@ -221,6 +231,18 @@ class PlayerStats:
     combat_level: int
     quest_points: int
     skills: dict[str, SkillStats]
+
+
+@dataclass(frozen=True)
+class QuestSummary:
+    """Quest totals and the list of quests that are not completed yet."""
+
+    quest_points_max: int
+    completed: int
+    started: int
+    not_started: int
+    can_start: int
+    open: list[dict[str, Any]]
 
 
 def xp_table(max_level: int = 126) -> list[int]:
@@ -377,3 +399,53 @@ def level_progress(xp: int, virtual_level: int, elite: bool) -> tuple[int, float
     xp_to_next = goal_xp - xp
     progress = round((xp - start_xp) / (goal_xp - start_xp) * 100, 1)
     return xp_to_next, progress
+
+
+def parse_quests(data: dict[str, Any]) -> QuestSummary:
+    """Count quests by status and list the open ones."""
+    completed = 0
+    started = 0
+    not_started = 0
+    can_start = 0
+    open_quests: list[dict[str, Any]] = []
+
+    for q in data.get('quests', {}).values():
+        if q.get('difficulty') == QUEST_GROUP:
+            continue
+        status = q.get('status')
+        if status == 'COMPLETED':
+            completed += 1
+            continue
+        if status == 'STARTED':
+            started += 1
+        else:
+            not_started += 1
+        if q.get('eligible'):
+            can_start += 1
+        title = q.get('title', '?')
+        difficulty = q.get('difficulty', 0)
+        open_quests.append(
+            {
+                'title': title,
+                'status': 'started' if status == 'STARTED' else 'not_started',
+                'qp': q.get('qp', 0),
+                'can_start': bool(q.get('eligible')),
+                'difficulty': DIFFICULTIES.get(difficulty, 'Unknown'),
+                'wiki': 'https://runescape.wiki/w/'
+                + quote(title.replace(' ', '_'), safe="/'"),
+                '_order': difficulty,
+            }
+        )
+
+    open_quests.sort(key=lambda q: (not q['can_start'], q['_order'], q['title']))
+    for q in open_quests:
+        del q['_order']
+
+    return QuestSummary(
+        quest_points_max=int(data.get('qp_max', 0)),
+        completed=completed,
+        started=started,
+        not_started=not_started,
+        can_start=can_start,
+        open=open_quests,
+    )
