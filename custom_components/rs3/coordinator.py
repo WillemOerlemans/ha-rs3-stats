@@ -15,6 +15,9 @@ from .api import RS3Client, RS3Error
 from .calc import (
     PlayerStats,
     QuestSummary,
+    activity_id,
+    find_level_ups,
+    new_activities,
     parse_activities,
     parse_clues,
     parse_minigames,
@@ -48,6 +51,8 @@ class RS3Data:
     minigames: dict[str, int]
     quests: QuestSummary
     activities: list[dict[str, str]]
+    new_activities: list[dict[str, str]]
+    level_ups: list[tuple[str, int]]
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -76,6 +81,8 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         self._tracker: Tracker | None = None
         self._last_hiscore: dict[str, Any] = {}
         self._last_events: dict[str, Any] = {}
+        self._seen: set[str] | None = None
+        self._last_levels: dict[str, int] = {}
 
     async def _async_setup(self) -> None:
         """Load the saved tracker."""
@@ -105,6 +112,17 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             _LOGGER.debug('Could not fetch events, using last known: %s', err)
             events = self._last_events
 
+        activities = parse_activities(events)
+        new: list[dict[str, str]] = []
+        if self._seen is not None:
+            new = new_activities(activities, self._seen)
+        self._seen = {activity_id(a) for a in activities}
+
+        levels = {key: skill.virtual_level for key, skill in stats.skills.items()}
+        level_ups = find_level_ups(self._last_levels, levels)
+        level_ups = find_level_ups(self._last_levels, levels)
+        self._last_levels = levels
+
         xp = {key: skill.xp for key, skill in stats.skills.items()}
         today = dt_util.now().date()
         tracker = update_tracker(self._tracker, today, xp)
@@ -118,6 +136,8 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             runescore=parse_runescore(hiscore),
             clues=parse_clues(hiscore),
             minigames=parse_minigames(hiscore),
-            activities=parse_activities(events),
             quests=parse_quests(raw),
+            activities=activities,
+            new_activities=new,
+            level_ups=level_ups,
         )

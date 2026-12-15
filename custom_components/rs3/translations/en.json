@@ -67,6 +67,28 @@
             "recent_activity": {
                 "name": "Recent activity"
             }
+        },
+        "event": {
+            "adventurers_log": {
+                "name": "Adventurer's Log",
+                "state_attributes": {
+                    "event_type": {
+                        "state": {
+                            "activity": "Activity"
+                        }
+                    }
+                }
+            },
+            "level_up": {
+                "name": "Level up",
+                "state_attributes": {
+                    "event_type": {
+                        "state": {
+                            "level_up": "Level up"
+                        }
+                    }
+                }
+            }
         }
     }
 }
