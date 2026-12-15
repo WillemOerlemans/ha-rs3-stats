@@ -66,6 +66,9 @@
             },
             "recent_activity": {
                 "name": "Recent activity"
+            },
+            "last_update": {
+                "name": "Last update"
             }
         },
         "event": {
@@ -93,6 +96,11 @@
         "image": {
             "avatar": {
                 "name": "Avatar"
+            }
+        },
+        "button": {
+            "refresh": {
+                "name": "Refresh"
             }
         }
     }

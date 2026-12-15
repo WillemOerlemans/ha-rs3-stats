@@ -12,7 +12,12 @@ from .api import RS3Client
 from .const import CONF_PLAYER, STORAGE_VERSION, storage_key
 from .coordinator import RS3ConfigEntry, RS3Coordinator
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.EVENT, Platform.IMAGE]
+PLATFORMS: list[Platform] = [
+    Platform.SENSOR,
+    Platform.EVENT,
+    Platform.IMAGE,
+    Platform.BUTTON,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RS3ConfigEntry) -> bool:

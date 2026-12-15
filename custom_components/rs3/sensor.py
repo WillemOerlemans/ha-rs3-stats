@@ -2,14 +2,16 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
+    SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import MATCH_ALL
+from homeassistant.const import MATCH_ALL, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -24,7 +26,7 @@ from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 class RS3SensorEntityDescription(SensorEntityDescription):
     """Describes one RS3 sensor."""
 
-    value_fn: Callable[[RS3Data], int | str | None]
+    value_fn: Callable[[RS3Data], int | str | datetime | None]
     attrs_fn: Callable[[RS3Data], dict[str, Any]] | None = None
 
 
@@ -149,6 +151,13 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         value_fn=lambda data: data.activities[0]['text'] if data.activities else None,
         attrs_fn=lambda data: {'activities': data.activities},
     ),
+    RS3SensorEntityDescription(
+        key='last_update',
+        translation_key='last_update',
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.updated,
+    ),
 )
 
 
@@ -183,7 +192,7 @@ class RS3Sensor(CoordinatorEntity[RS3Coordinator], SensorEntity):
         self._attr_device_info = _device_info(coordinator)
 
     @property
-    def native_value(self) -> int | str | None:
+    def native_value(self) -> int | str | datetime | None:
         """Return the current value."""
         return self.entity_description.value_fn(self.coordinator.data)
 
