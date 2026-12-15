@@ -480,3 +480,14 @@ def new_activities(
         if activity_id(activity) not in seen:
             new.append(activity)
     return new
+
+
+def find_level_ups(old: dict[str, int], new: dict[str, int]) -> list[tuple[str, int]]:
+    """Return (skill key, new level) for every skill whose level went up."""
+    level_ups: list[tuple[str, int]] = []
+    for skill, new_level in new.items():
+        if skill not in old:
+            continue
+        if new_level > old[skill]:
+            level_ups.append((skill, new_level))
+    return level_ups
