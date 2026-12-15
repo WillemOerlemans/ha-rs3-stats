@@ -449,3 +449,34 @@ def parse_quests(data: dict[str, Any]) -> QuestSummary:
         can_start=can_start,
         open=open_quests,
     )
+
+
+def parse_activities(data: dict[str, Any]) -> list[dict[str, str]]:
+    """Return the Adventurer's Log events, newest first."""
+    events: list[dict[str, str]] = []
+    for event in data.get('events', []):
+        events.append(
+            {
+                'date': event.get('date', ''),
+                'text': event.get('text', ''),
+                'details': event.get('details', ''),
+                'type': event.get('type', ''),
+            }
+        )
+    return events
+
+
+def activity_id(activity: dict[str, str]) -> str:
+    """Return a unique id for one activity: date + text."""
+    return f'{activity.get("date", "")} {activity.get("text", "")}'
+
+
+def new_activities(
+    activities: list[dict[str, str]], seen: set[str]
+) -> list[dict[str, str]]:
+    """Return the activities whose id is not in seen, oldest first."""
+    new: list[dict[str, str]] = []
+    for activity in reversed(activities):
+        if activity_id(activity) not in seen:
+            new.append(activity)
+    return new

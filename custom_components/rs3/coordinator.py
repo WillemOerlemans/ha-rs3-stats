@@ -15,6 +15,7 @@ from .api import RS3Client, RS3Error
 from .calc import (
     PlayerStats,
     QuestSummary,
+    parse_activities,
     parse_clues,
     parse_minigames,
     parse_player,
@@ -46,6 +47,7 @@ class RS3Data:
     clues: dict[str, int]
     minigames: dict[str, int]
     quests: QuestSummary
+    activities: list[dict[str, str]]
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -73,6 +75,7 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         )
         self._tracker: Tracker | None = None
         self._last_hiscore: dict[str, Any] = {}
+        self._last_events: dict[str, Any] = {}
 
     async def _async_setup(self) -> None:
         """Load the saved tracker."""
@@ -95,6 +98,13 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             _LOGGER.debug('Could not fetch hiscores, using last known: %s', err)
             hiscore = self._last_hiscore
 
+        try:
+            events = await self._client.async_get_player_events()
+            self._last_events = events
+        except RS3Error as err:
+            _LOGGER.debug('Could not fetch events, using last known: %s', err)
+            events = self._last_events
+
         xp = {key: skill.xp for key, skill in stats.skills.items()}
         today = dt_util.now().date()
         tracker = update_tracker(self._tracker, today, xp)
@@ -108,5 +118,6 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             runescore=parse_runescore(hiscore),
             clues=parse_clues(hiscore),
             minigames=parse_minigames(hiscore),
+            activities=parse_activities(events),
             quests=parse_quests(raw),
         )

@@ -2,9 +2,12 @@ from custom_components.rs3.calc import (
     CLUE_TIERS,
     ELITE_XP_TABLE,
     SKILLS,
+    activity_id,
     combat_level,
     level_from_xp,
     level_progress,
+    new_activities,
+    parse_activities,
     parse_clues,
     parse_minigames,
     parse_player,
@@ -249,3 +252,26 @@ def test_parse_quests_empty() -> None:
     assert quests.can_start == 0
     assert quests.open == []
     assert quests.quest_points_max == 0
+
+
+def test_activity_id() -> None:
+    activity = {'date': '2023-01-01', 'text': 'Test Activity'}
+    assert activity_id(activity) == '2023-01-01 Test Activity'
+
+
+def test_new_activities() -> None:
+    activities = [
+        {'date': '2023-01-03', 'text': 'Test Activity 3'},
+        {'date': '2023-01-02', 'text': 'Test Activity 2'},
+        {'date': '2023-01-01', 'text': 'Test Activity 1'},
+    ]
+    seen = {'2023-01-01 Test Activity 1'}
+    new = new_activities(activities, seen)
+    assert len(new) == 2
+    assert new[0]['text'] == 'Test Activity 2'
+    assert new[1]['text'] == 'Test Activity 3'
+
+
+def test_no_activities() -> None:
+    assert new_activities([], set()) == []
+    assert parse_activities({}) == []
