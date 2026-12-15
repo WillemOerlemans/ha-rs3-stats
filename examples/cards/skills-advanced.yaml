@@ -1,0 +1,198 @@
+# RS3 Stats – skills (advanced)
+#
+# Needs: button-card (Settings → Marketplace → button-card).
+# Finds your player by itself; with more players see part 2 (variables → player).
+#
+# Part 1 goes in the RAW configuration editor of your dashboard (⋮ → Raw configuration editor),
+# at the top level, next to "views:" (not inside it).
+# Part 2 is a normal card: + Add card → Manual → paste.
+#
+# First tile = Overall (virtual total level, official total in brackets, share of max XP).
+# Skill tile: icon, level (gold from 120 / Invention 150), XP gained today (green) and total XP,
+# progress bar (blue = next level, gold = towards 200M, green = 200M) and rank.
+# Green border = XP gained today. Tap = more info with the XP history.
+
+# ---------- Part 1: raw configuration editor ----------
+button_card_templates:
+  rs3_skill:
+    show_icon: false
+    show_name: false
+    show_state: false
+    tap_action:
+      action: more-info
+    variables:
+      skill: ''
+    styles:
+      grid:
+        - grid-template-areas: '"content"'
+      card:
+        - padding: 8px 10px
+        - border-radius: 10px
+        - border: |
+            [[[ return (entity.attributes.today || 0) > 0
+                  ? '2px solid #4CAF50' : '1px solid var(--divider-color)'; ]]]
+      custom_fields:
+        content:
+          - width: 100%
+    custom_fields:
+      content: |
+        [[[
+          const a = entity.attributes;
+          const xp = Number(entity.state) || 0;
+          const level = a.virtual_level || 0;
+          const max = variables.skill === 'Invention' ? 150 : 120;
+          const maxed = xp >= 200000000;
+          const pastMax = level >= max;
+          // Past the max level: show how much of 200M you have (fuller bar than "120 → 200M").
+          const progress = pastMax ? Math.round(xp / 200000000 * 1000) / 10
+            : Math.max(0, Math.min(Number(a.progress) || 0, 100));
+          const today = Number(a.today) || 0;
+          const short = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M'
+            : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+
+          const plus = today > 0
+            ? `<span style="color:#4CAF50;font-weight:600">+${short(today)}</span><br>` : '';
+          const levelColor = pastMax ? '#D4A017' : 'var(--primary-text-color)';
+          const barColor = maxed ? '#4CAF50' : pastMax ? '#D4A017' : 'var(--primary-color)';
+          const text = maxed ? '200M · 100%'
+            : pastMax ? `${short(a.xp_to_next || 0)} to 200M · ${progress}%`
+            : `${short(a.xp_to_next || 0)} to ${level + 1} · ${progress}%`;
+          const rank = a.rank ? '#' + Number(a.rank).toLocaleString() : '';
+
+          return `
+            <div style="display:flex;align-items:center;gap:8px">
+              <img src="https://runescape.wiki/images/${variables.skill}-icon.png"
+                   style="width:24px;height:24px;object-fit:contain">
+              <div style="flex:1;min-width:0;text-align:left">
+                <div style="font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${variables.skill}</div>
+                <div style="font-size:17px;font-weight:700;line-height:1.1;color:${levelColor}">${level}</div>
+              </div>
+              <div style="font-size:11px;color:var(--secondary-text-color);text-align:right">${plus}${short(xp)}</div>
+            </div>
+            <div style="height:6px;border-radius:3px;background:var(--divider-color);margin-top:6px;overflow:hidden">
+              <div style="height:100%;width:${maxed ? 100 : progress}%;background:${barColor};border-radius:3px"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--secondary-text-color);margin-top:3px">
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${text}</span>
+              <span style="white-space:nowrap">${rank}</span>
+            </div>`;
+        ]]]
+
+# ---------- Part 2: the card ----------
+# A transparent button-card that holds a grid of skill tiles. The number of columns
+# follows the screen width when the dashboard loads: phone 2, tablet 4, computer 6.
+# The card finds the players of RS3 Stats by itself. With one player you don't need to change
+# anything. With more players, make one card per player and set "player" to the player's name
+# as it is shown on the device (e.g. Zezima). Left empty = the first player that is found.
+type: custom:button-card
+grid_options:
+  columns: full
+show_icon: false
+show_name: false
+show_state: false
+tap_action:
+  action: none
+variables:
+  player: ''
+styles:
+  card:
+    - padding: 0
+    - background: none
+    - border: none
+    - box-shadow: none
+    - overflow: visible
+    - cursor: default
+  grid:
+    - grid-template-areas: '"tiles"'
+  custom_fields:
+    tiles:
+      - width: 100%
+custom_fields:
+  tiles:
+    card:
+      type: vertical-stack
+      cards: |
+        [[[
+          // Same order as on the RuneScape hiscores.
+          const skills = ['Attack', 'Defence', 'Strength', 'Constitution', 'Ranged', 'Prayer',
+            'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking',
+            'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving',
+            'Slayer', 'Farming', 'Runecrafting', 'Hunter', 'Construction', 'Summoning',
+            'Dungeoneering', 'Divination', 'Invention', 'Archaeology', 'Necromancy'];
+          // All RS3 Stats skill sensors, grouped by player (device).
+          const all = Object.values(hass.entities).filter((e) => e.platform === 'rs3'
+            && states[e.entity_id] && states[e.entity_id].attributes.virtual_level !== undefined);
+          const devices = [...new Set(all.map((e) => e.device_id))];
+          const deviceName = (d) => (hass.devices[d] && hass.devices[d].name) || '';
+          const wanted = String(variables.player || '').toLowerCase();
+          const device = devices.find((d) => deviceName(d).toLowerCase() === wanted) || devices[0];
+          if (!device) return [{type: 'markdown', content: 'No RS3 Stats player found.'}];
+          const mine = all.filter((e) => e.device_id === device);
+          const entityFor = (skill) => {
+            const found = mine.find((e) =>
+              (states[e.entity_id].attributes.friendly_name || '').endsWith(' ' + skill));
+            return found ? found.entity_id : null;
+          };
+
+          const width = window.innerWidth;
+          const columns = width < 700 ? 2 : width < 1200 ? 4 : 6;
+          const tiles = skills.filter((skill) => entityFor(skill)).map((skill) => ({
+            type: 'custom:button-card',
+            template: 'rs3_skill',
+            entity: entityFor(skill),
+            variables: {skill: skill},
+          }));
+
+          // Overall tile first: virtual total level (official total), total XP, XP today,
+          // overall rank, and a bar with the share of the maximum XP (200M in every skill).
+          const general = (key) => {
+            const found = Object.values(hass.entities).find((e) =>
+              e.platform === 'rs3' && e.device_id === device && e.translation_key === key);
+            return found && states[found.entity_id] ? found.entity_id : null;
+          };
+          const num = (id) => (id ? Number(states[id].state) || 0 : 0);
+          const totalXpId = general('total_xp');
+          if (totalXpId) {
+            const totalXp = num(totalXpId);
+            const today = num(general('xp_today'));
+            const rank = num(general('rank'));
+            const share = Math.round(totalXp / (skills.length * 200000000) * 1000) / 10;
+            const short = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B'
+              : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+            const plus = today > 0
+              ? `<span style="color:#4CAF50;font-weight:600">+${short(today)}</span><br>` : '';
+            tiles.unshift({
+              type: 'custom:button-card',
+              entity: totalXpId,
+              show_icon: false, show_name: false, show_state: false,
+              tap_action: {action: 'more-info'},
+              styles: {
+                grid: [{'grid-template-areas': '"content"'}],
+                card: [{padding: '8px 10px'}, {'border-radius': '10px'},
+                  {border: today > 0 ? '2px solid #4CAF50' : '1px solid var(--divider-color)'}],
+                custom_fields: {content: [{width: '100%'}]},
+              },
+              custom_fields: {content: `
+                <div style="display:flex;align-items:center;gap:8px">
+                  <img src="https://runescape.wiki/images/Statistics.png"
+                       style="width:24px;height:24px;object-fit:contain">
+                  <div style="flex:1;min-width:0;text-align:left">
+                    <div style="font-size:12px;color:var(--secondary-text-color)">Overall</div>
+                    <div style="font-size:17px;font-weight:700;line-height:1.1">
+                      ${num(general('virtual_total_level')).toLocaleString()}
+                      <span style="font-size:12px;font-weight:400;color:var(--secondary-text-color)">(${num(general('total_level')).toLocaleString()})</span>
+                    </div>
+                  </div>
+                  <div style="font-size:11px;color:var(--secondary-text-color);text-align:right">${plus}${short(totalXp)}</div>
+                </div>
+                <div style="height:6px;border-radius:3px;background:var(--divider-color);margin-top:6px;overflow:hidden">
+                  <div style="height:100%;width:${share}%;background:#D4A017;border-radius:3px"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--secondary-text-color);margin-top:3px">
+                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${share}% of max XP</span>
+                  <span style="white-space:nowrap">${rank ? '#' + rank.toLocaleString() : ''}</span>
+                </div>`},
+            });
+          }
+          return [{type: 'grid', columns: columns, square: false, cards: tiles}];
+        ]]]

@@ -1,0 +1,26 @@
+# RS3 Stats – skills (basic)
+#
+# Needs: nothing extra, only the built-in Markdown card.
+# Shows every player that RS3 Stats tracks: one row per skill, with level, XP, XP today and rank.
+# The empty-looking first header (&nbsp;) keeps the icon column from shrinking to nothing on a phone.
+# Skills are in the same order as on the RuneScape hiscores.
+# Add it via + Add card → Manual → paste.
+type: markdown
+title: Skills
+content: |
+  {% set order = ['Attack', 'Defence', 'Strength', 'Constitution', 'Ranged', 'Prayer',
+       'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking',
+       'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving',
+       'Slayer', 'Farming', 'Runecrafting', 'Hunter', 'Construction', 'Summoning',
+       'Dungeoneering', 'Divination', 'Invention', 'Archaeology', 'Necromancy'] -%}
+  {%- set sensors = integration_entities('rs3') | list -%}
+  | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Skill | Level | XP | Today | Rank |
+  |:-:|:--|--:|--:|--:|--:|
+  {% for skill in order -%}
+  {%- for e in sensors if state_attr(e, 'virtual_level') is not none
+       and (state_attr(e, 'friendly_name') or '').endswith(' ' ~ skill) -%}
+  {%- set today = state_attr(e, 'today') or 0 -%}
+  {%- set rank = state_attr(e, 'rank') -%}
+  | <img src="https://runescape.wiki/images/{{ skill | replace(' ', '_') }}-icon.png" width="20" height="20"> | {{ skill }} | **{{ state_attr(e, 'virtual_level') }}** | {{ '{:,}'.format(states(e) | int) }} | {{ '+{:,}'.format(today) if today else '' }} | {{ '#{:,}'.format(rank) if rank else '' }} |
+  {% endfor -%}
+  {%- endfor %}
