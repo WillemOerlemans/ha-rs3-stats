@@ -89,6 +89,11 @@
                     }
                 }
             }
+        },
+        "image": {
+            "avatar": {
+                "name": "Avatar"
+            }
         }
     }
 }

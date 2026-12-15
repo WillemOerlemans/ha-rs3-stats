@@ -65,3 +65,4 @@ dev = [
 
 [tool.pyright]
 reportIncompatibleVariableOverride = false
+reportIncompatibleMethodeOverride = false
