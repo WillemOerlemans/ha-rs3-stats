@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -53,6 +53,7 @@ class RS3Data:
     activities: list[dict[str, str]]
     new_activities: list[dict[str, str]]
     level_ups: list[tuple[str, int]]
+    updated: datetime
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -120,7 +121,6 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
 
         levels = {key: skill.virtual_level for key, skill in stats.skills.items()}
         level_ups = find_level_ups(self._last_levels, levels)
-        level_ups = find_level_ups(self._last_levels, levels)
         self._last_levels = levels
 
         xp = {key: skill.xp for key, skill in stats.skills.items()}
@@ -140,4 +140,5 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             activities=activities,
             new_activities=new,
             level_ups=level_ups,
+            updated=dt_util.utcnow(),
         )
