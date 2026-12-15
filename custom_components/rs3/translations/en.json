@@ -60,6 +60,9 @@
             },
             "minigames": {
                 "name": "Minigames"
+            },
+            "quests": {
+                "name": "Open quests"
             }
         }
     }
