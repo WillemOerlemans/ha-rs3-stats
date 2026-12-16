@@ -1,0 +1,41 @@
+# RS3 Stats – compare players (basic)
+#
+# Needs: nothing extra, only the built-in Markdown card. Add two or more players to RS3 Stats.
+# Shows every skill with the level and XP of each player (two columns per player). The player with the most XP in a skill
+# is shown in bold. The players are found by themselves.
+# Add it via + Add card → Manual → paste.
+type: markdown
+title: Compare
+content: |
+  {%- macro short(n) -%}
+  {{ (n / 1e6) | round(1) ~ 'M' if n >= 1e6 else ((n / 1e3) | round(1) ~ 'K' if n >= 1e3 else n) }}
+  {%- endmacro -%}
+  {%- set order = ['Attack', 'Defence', 'Strength', 'Constitution', 'Ranged', 'Prayer',
+       'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking',
+       'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving',
+       'Slayer', 'Farming', 'Runecrafting', 'Hunter', 'Construction', 'Summoning',
+       'Dungeoneering', 'Divination', 'Invention', 'Archaeology', 'Necromancy'] -%}
+  {%- set ns = namespace(skills=[], devices=[]) -%}
+  {%- for e in integration_entities('rs3') if state_attr(e, 'virtual_level') is not none -%}
+    {%- set ns.skills = ns.skills + [e] -%}
+    {%- if device_id(e) not in ns.devices -%}{%- set ns.devices = ns.devices + [device_id(e)] -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if ns.devices | count < 2 -%}
+  Add a second player to RS3 Stats to compare.
+  {%- else %}
+  | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | |{% for d in ns.devices %} **{{ device_attr(d, 'name') }}** | |{% endfor %}
+  |:-:|:--|{% for d in ns.devices %}:-:|--:|{% endfor %}
+  | | *Skill* |{% for d in ns.devices %} *Level* | *XP* |{% endfor %}
+  {% for skill in order -%}
+  {%- set row = namespace(cells=[], best=0) -%}
+  {%- for d in ns.devices -%}
+    {%- set name = device_attr(d, 'name') ~ ' ' ~ skill -%}
+    {%- set found = namespace(id=none) -%}
+    {%- for s in ns.skills if device_id(s) == d and state_attr(s, 'friendly_name') == name -%}{%- set found.id = s -%}{%- endfor -%}
+    {%- set xp = states(found.id) | int(0) if found.id else 0 -%}
+    {%- set row.cells = row.cells + [[state_attr(found.id, 'virtual_level') if found.id else '–', xp]] -%}
+    {%- if xp > row.best -%}{%- set row.best = xp -%}{%- endif -%}
+  {%- endfor -%}
+  | <img src="https://runescape.wiki/images/{{ skill }}-icon.png" width="20" height="20"> | {{ skill }} |{% for c in row.cells %}{% set top = c[1] == row.best and c[1] > 0 %} {{ ('**' ~ c[0] ~ '**') if top else c[0] }} | {{ ('**' ~ short(c[1]) ~ '**') if top else short(c[1]) }} |{% endfor %}
+  {% endfor %}
+  {%- endif %}

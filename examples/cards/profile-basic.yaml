@@ -1,0 +1,57 @@
+# RS3 Stats – player profile (basic)
+#
+# Needs: nothing extra, only built-in cards.
+# Replace "your_player" with your own player name in lowercase, spaces become "_"
+# (search and replace), and set the heading to your player name.
+# Add it via + Add card → Manual → paste.
+#
+# Heading with a refresh button (shows when the data was last updated; tap = update now),
+# avatar with combat level and quest points, and six tiles.
+type: vertical-stack
+cards:
+  - type: heading
+    heading: Username
+    icon: mdi:sword-cross
+    badges:
+      - type: entity
+        entity: sensor.your_player_last_update
+        icon: mdi:refresh
+        show_state: true
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.your_player_refresh
+  - type: markdown
+    content: |
+      <img src="{{ state_attr('image.your_player_avatar', 'entity_picture') }}" width="64" height="64">
+
+      **Combat {{ states('sensor.your_player_combat_level') }}** · {{ states('sensor.your_player_quest_points') }} quest points
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: tile
+        entity: sensor.your_player_total_level
+        name: Total level
+        icon: mdi:trophy
+      - type: tile
+        entity: sensor.your_player_total_xp
+        name: Total XP
+        icon: mdi:sword-cross
+      - type: tile
+        entity: sensor.your_player_xp_today
+        name: XP today
+        icon: mdi:trending-up
+      - type: tile
+        entity: sensor.your_player_xp_this_week
+        name: XP this week
+        icon: mdi:calendar-week
+      - type: tile
+        entity: sensor.your_player_rank
+        name: Rank
+        icon: mdi:podium
+      - type: tile
+        entity: sensor.your_player_runescore
+        name: RuneScore
+        icon: mdi:star-circle
