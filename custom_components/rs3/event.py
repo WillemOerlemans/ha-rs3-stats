@@ -7,7 +7,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .calc import SKILLS
 from .const import entity_id_for
-from .coordinator import RS3ConfigEntry, RS3Coordinator
+from .coordinator import RS3ConfigEntry, RS3Coordinator, RS3Data
 from .sensor import _device_info
 
 SKILL_NAMES = dict(SKILLS)
@@ -30,13 +30,18 @@ class RS3ActivityEvent(CoordinatorEntity[RS3Coordinator], EventEntity):
             'event', coordinator.config_entry.title, 'adventurers_log'
         )
         self._attr_device_info = _device_info(coordinator)
+        self._handled: RS3Data | None = None
 
     @callback
     def _handle_coordinator_update(self) -> None:
         """Fire one event per new activity."""
-        for activity in self.coordinator.data.new_activities:
-            self._trigger_event('activity', activity)
-            self.async_write_ha_state()
+        data = self.coordinator.data
+        if data is not self._handled:
+            self._handled = data
+            for activity in data.new_activities:
+                self._trigger_event('activity', activity)
+                self.async_write_ha_state()
+        super()._handle_coordinator_update()
 
 
 class RS3LevelUpEvent(CoordinatorEntity[RS3Coordinator], EventEntity):
@@ -56,15 +61,20 @@ class RS3LevelUpEvent(CoordinatorEntity[RS3Coordinator], EventEntity):
             'event', coordinator.config_entry.title, 'level_up'
         )
         self._attr_device_info = _device_info(coordinator)
+        self._handled: RS3Data | None = None
 
     @callback
     def _handle_coordinator_update(self) -> None:
         """Fire one event per level up."""
-        for skill, level in self.coordinator.data.level_ups:
-            self._trigger_event(
-                'level_up', {'skill': SKILL_NAMES[skill], 'level': level}
-            )
-            self.async_write_ha_state()
+        data = self.coordinator.data
+        if data is not self._handled:
+            self._handled = data
+            for skill, level in data.level_ups:
+                self._trigger_event(
+                    'level_up', {'skill': SKILL_NAMES[skill], 'level': level}
+                )
+                self.async_write_ha_state()
+        super()._handle_coordinator_update()
 
 
 async def async_setup_entry(
