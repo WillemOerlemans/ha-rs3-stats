@@ -17,6 +17,7 @@ class RS3ConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ask for a RuneScape 3 player name."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
