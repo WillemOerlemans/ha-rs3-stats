@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 import aiohttp
 
-USER_AGENT = 'ha-rs3-stats/0.1.0 (+https://github.com/WillemOerlemans/ha-rs3-stats)'
+USER_AGENT = 'ha-rs3-stats (+https://github.com/WillemOerlemans/ha-rs3-stats)'
 BASE_URL = 'https://secure.runescape.com/m=adventurers-log/api/v1'
 HISCORES_URL = 'https://secure.runescape.com/m=hiscore/index_lite.json'
 TIMEOUT = aiohttp.ClientTimeout(total=20)

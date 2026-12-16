@@ -112,6 +112,9 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         except RS3Error as err:
             msg = f'Error fetching data: {err}'
             raise UpdateFailed(msg) from err
+        if not raw.get('skills'):
+            msg = 'No skills in the player data, keeping the last known values.'
+            raise UpdateFailed(msg)
         stats = parse_player(raw)
         try:
             hiscore = await self._client.async_get_hiscores()
