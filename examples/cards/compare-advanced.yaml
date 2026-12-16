@@ -1,0 +1,173 @@
+# RS3 Stats – compare players (advanced)
+#
+# Needs: button-card (Settings → Marketplace → button-card). Add two or more players to RS3 Stats.
+# Add it via + Add card → Manual → paste. No template needed in the raw configuration editor.
+#
+# Top: one block per player with total level, total XP and the number of skills they lead.
+# Below: an Overall tile (total level and XP) and a tile per skill with a bar per player. The longest bar is the player with the most XP
+# in that skill; the tile gets the colour of that player.
+# Columns follow the screen width when the dashboard loads: phone 1, tablet 2, computer 3.
+#
+# The card finds all players by itself. Options under "variables":
+#   players:        only compare these players, e.g. [Zezima, Woox] (empty = all players)
+#   display_names:  show other names, in the same order, e.g. [Username1, Username2]
+#   colors:         one colour per player
+# Labels follow the language of Home Assistant (English or Dutch).
+type: custom:button-card
+grid_options:
+  columns: full
+show_icon: false
+show_name: false
+show_state: false
+tap_action:
+  action: none
+variables:
+  players: []
+  display_names: []
+  colors: ['#2196F3', '#D4A017', '#4CAF50', '#E91E63']
+styles:
+  card:
+    - padding: 0
+    - background: none
+    - border: none
+    - box-shadow: none
+    - overflow: visible
+    - cursor: default
+  grid:
+    - grid-template-areas: '"compare"'
+  custom_fields:
+    compare:
+      - width: 100%
+      - text-align: left
+custom_fields:
+  compare:
+    card:
+      type: vertical-stack
+      cards: |
+        [[[
+          const nl = String((hass.locale && hass.locale.language) || hass.language || 'en').startsWith('nl');
+          const t = nl ? {
+            need2: 'Voeg minstens twee spelers toe aan RS3 Stats om te vergelijken.',
+            totalLevel: 'Totaal level', totalXp: 'Totale XP', leads: 'skills voorop',
+          } : {
+            need2: 'Add at least two players to RS3 Stats to compare them.',
+            totalLevel: 'Total level', totalXp: 'Total XP', leads: 'skills ahead',
+          };
+          const skills = ['Attack', 'Defence', 'Strength', 'Constitution', 'Ranged', 'Prayer',
+            'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking',
+            'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving',
+            'Slayer', 'Farming', 'Runecrafting', 'Hunter', 'Construction', 'Summoning',
+            'Dungeoneering', 'Divination', 'Invention', 'Archaeology', 'Necromancy'];
+          const short = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B'
+            : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+
+          // Find the players (devices) of RS3 Stats.
+          const rs3 = Object.values(hass.entities).filter((e) => e.platform === 'rs3' && states[e.entity_id]);
+          const isSkill = (e) => states[e.entity_id].attributes.virtual_level !== undefined;
+          const deviceName = (d) => (hass.devices[d] && hass.devices[d].name) || '';
+          let devices = [...new Set(rs3.filter(isSkill).map((e) => e.device_id))];
+          const wanted = (variables.players || []).map((p) => String(p).toLowerCase());
+          if (wanted.length) {
+            devices = wanted.map((w) => devices.find((d) => deviceName(d).toLowerCase() === w)).filter((d) => d);
+          }
+          if (devices.length < 2) return [{type: 'markdown', content: t.need2}];
+
+          const colors = variables.colors || ['#2196F3', '#D4A017'];
+          const general = (d, key) => {
+            const found = rs3.find((e) => e.device_id === d && e.translation_key === key);
+            return found ? Number(states[found.entity_id].state) || 0 : 0;
+          };
+          const players = devices.map((d, i) => ({
+            device: d,
+            name: (variables.display_names || [])[i] || deviceName(d),
+            color: colors[i % colors.length],
+            totalLevel: general(d, 'virtual_total_level'),
+            totalXp: general(d, 'total_xp'),
+            leads: 0,
+          }));
+
+          // Per skill: level and XP of every player, and who leads.
+          const rows = skills.map((skill) => {
+            const values = players.map((p) => {
+              const e = rs3.find((x) => x.device_id === p.device && isSkill(x)
+                && (states[x.entity_id].attributes.friendly_name || '').endsWith(' ' + skill));
+              const s = e ? states[e.entity_id] : null;
+              return {player: p, level: s ? s.attributes.virtual_level : '–', xp: s ? Number(s.state) || 0 : 0};
+            });
+            const best = Math.max(...values.map((v) => v.xp));
+            const leaders = values.filter((v) => v.xp === best && best > 0);
+            if (leaders.length === 1) leaders[0].player.leads += 1;
+            return {skill, values, best, leader: leaders.length === 1 ? leaders[0].player : null};
+          });
+
+          // Overall first: virtual total level and total XP (not counted in "skills ahead").
+          const overallBest = Math.max(...players.map((p) => p.totalXp));
+          const overallLeaders = players.filter((p) => p.totalXp === overallBest && overallBest > 0);
+          rows.unshift({
+            skill: 'Overall', icon: 'Statistics.png', best: overallBest,
+            values: players.map((p) => ({player: p, level: p.totalLevel.toLocaleString(), xp: p.totalXp})),
+            leader: overallLeaders.length === 1 ? overallLeaders[0] : null,
+          });
+
+          // Header: one block per player.
+          const block = (p) => `
+            <div style="flex:1;min-width:0;text-align:center">
+              <div style="display:flex;align-items:center;justify-content:center;gap:6px">
+                <span style="width:10px;height:10px;border-radius:50%;background:${p.color}"></span>
+                <span style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</span>
+              </div>
+              <div style="font-size:28px;font-weight:700;color:${p.color};line-height:1.2">${p.leads}</div>
+              <div style="font-size:11px;color:var(--secondary-text-color)">${t.leads}</div>
+              <div style="font-size:12px;margin-top:6px">${t.totalLevel} <b>${p.totalLevel.toLocaleString()}</b></div>
+              <div style="font-size:12px">${t.totalXp} <b>${short(p.totalXp)}</b></div>
+            </div>`;
+          const header = {
+            type: 'custom:button-card',
+            show_icon: false, show_name: false, show_state: false,
+            tap_action: {action: 'none'},
+            styles: {
+              grid: [{'grid-template-areas': '"content"'}],
+              card: [{padding: '14px 12px'}, {cursor: 'default'}],
+              custom_fields: {content: [{width: '100%'}]},
+            },
+            custom_fields: {content: `
+              <div style="display:flex;align-items:center;gap:8px">
+                ${players.map(block).join('<div style="font-size:12px;color:var(--secondary-text-color)">vs</div>')}
+              </div>`},
+          };
+
+          // A tile per skill with a bar per player.
+          const bar = (v, row) => {
+            const pct = row.best > 0 ? Math.max(2, Math.round(v.xp / row.best * 100)) : 0;
+            const lead = row.leader === v.player;
+            return `
+              <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+                <span style="min-width:30px;white-space:nowrap;font-size:14px;font-weight:700;color:${lead ? v.player.color : 'var(--primary-text-color)'}">${v.level}</span>
+                <div style="flex:1;height:8px;border-radius:4px;background:var(--divider-color);overflow:hidden">
+                  <div style="height:100%;width:${pct}%;background:${v.player.color};opacity:${lead ? 1 : 0.55};border-radius:4px"></div>
+                </div>
+                <span style="width:48px;text-align:right;font-size:11px;color:var(--secondary-text-color);${lead ? 'font-weight:700' : ''}">${short(v.xp)}</span>
+              </div>`;
+          };
+          const tiles = rows.map((row) => ({
+            type: 'custom:button-card',
+            show_icon: false, show_name: false, show_state: false,
+            tap_action: {action: 'none'},
+            styles: {
+              grid: [{'grid-template-areas': '"content"'}],
+              card: [{padding: '8px 10px'}, {'border-radius': '10px'}, {cursor: 'default'},
+                {border: row.leader ? `2px solid ${row.leader.color}` : '1px solid var(--divider-color)'}],
+              custom_fields: {content: [{width: '100%'}]},
+            },
+            custom_fields: {content: `
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+                <img src="https://runescape.wiki/images/${row.icon || row.skill + '-icon.png'}" style="width:20px;height:20px;object-fit:contain">
+                <span style="font-size:13px;font-weight:600">${row.skill}</span>
+              </div>
+              ${row.values.map((v) => bar(v, row)).join('')}`},
+          }));
+
+          const width = window.innerWidth;
+          const columns = width < 700 ? 1 : width < 1200 ? 2 : 3;
+          return [header, {type: 'grid', columns: columns, square: false, cards: tiles}];
+        ]]]

@@ -52,7 +52,7 @@ Copy `custom_components/rs3` into the `custom_components` folder of your Home As
 
 ## Entities
 
-Entity IDs start with the player name, for example `sensor.zezima_total_xp`. The IDs are always English, whatever the language of your Home Assistant; the names are translated. (Players added before v0.2.0 keep their old IDs; remove and re-add the player to get the new ones.)
+Entity IDs start with the player name, for example `sensor.your_player_total_xp` (in the examples below, replace `your_player` with your own player name). The IDs are always English, whatever the language of your Home Assistant; the names are translated. (Players added before v0.2.0 are moved to the new IDs automatically from v0.2.1, keeping their history.)
 
 ### Skills (29 sensors)
 
@@ -83,6 +83,7 @@ State: **XP** of the skill. Attributes:
 | Minigames | number of minigames with a score | one attribute per minigame |
 | Open quests | number of quests not completed | `completed`, `started`, `not_started`, `can_start`, `open` (list) |
 | Recent activity | newest Adventurer's Log entry | `activities` (latest 20) |
+| Last update | time of the last successful update (diagnostic) | |
 
 Attributes are not stored in the recorder database, so they do not grow your database.
 
@@ -94,6 +95,12 @@ Attributes are not stored in the recorder database, so they do not grow your dat
 | Level up | `level_up` | `skill`, `level` |
 
 Events only fire for things that happen while Home Assistant is running. Right after a restart nothing fires, so you never get a flood of old notifications.
+
+### Button
+
+| Entity | |
+|---|---|
+| Refresh | fetch new data right away |
 
 ### Image
 
@@ -108,7 +115,7 @@ Events only fire for things that happen while Home Assistant is running. Right a
 ```yaml
 triggers:
   - trigger: state
-    entity_id: event.zezima_level_up
+    entity_id: event.your_player_level_up
     not_from: unavailable
 actions:
   - action: notify.notify
@@ -124,7 +131,7 @@ actions:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: event.zezima_adventurers_log
+    entity_id: event.your_player_adventurers_log
     not_from: unavailable
 actions:
   - action: notify.notify
@@ -138,7 +145,7 @@ actions:
 ```yaml
 type: statistics-graph
 entities:
-  - sensor.zezima_fishing
+  - sensor.your_player_fishing
 stat_types:
   - change
 period: day
@@ -149,7 +156,7 @@ chart_type: bar
 ### Level of a skill in a template
 
 ```jinja
-{{ state_attr('sensor.zezima_attack', 'virtual_level') }}
+{{ state_attr('sensor.your_player_attack', 'virtual_level') }}
 ```
 
 ## Dashboard cards
@@ -160,12 +167,24 @@ Ready-made cards are in [`examples/cards`](examples/cards). Each part comes in t
 |---|---|---|
 | [`skills-basic.yaml`](examples/cards/skills-basic.yaml) | nothing (built-in Markdown card) | a table with every skill: icon, level, XP, XP today and rank |
 | [`skills-advanced.yaml`](examples/cards/skills-advanced.yaml) | [button-card](https://github.com/custom-cards/button-card) | a tile per skill with a progress bar, XP today and rank; 2 columns on a phone, 4 on a tablet, 6 on a computer |
+| [`profile-basic.yaml`](examples/cards/profile-basic.yaml) | nothing (built-in cards) | heading with refresh button, avatar, combat level, quest points and six tiles |
+| [`profile-advanced.yaml`](examples/cards/profile-advanced.yaml) | [button-card](https://github.com/custom-cards/button-card) | the same, plus lowest and highest skill and how many skills are below max level, at max level and at 200M |
+| [`compare-basic.yaml`](examples/cards/compare-basic.yaml) | nothing (built-in Markdown card) | two or more players side by side: level and XP per skill, the leader in bold |
+| [`compare-advanced.yaml`](examples/cards/compare-advanced.yaml) | [button-card](https://github.com/custom-cards/button-card) | two to four players head to head: skills ahead, an Overall tile and a tile per skill with a bar per player, coloured by the leader |
 
-Both cards find your players by themselves. With more than one player, the advanced card shows the first one; make one card per player and set `variables: player:` to the player name. The comments at the top of each file explain where to paste what.
+The skills cards, the advanced profile card and the compare cards find your players by themselves; in `profile-basic.yaml` replace `your_player` with your player name (lowercase, spaces become `_`). With more than one player, the advanced skills and profile cards show the first one; make one card per player and set `variables: player:` to the player name. The advanced cards follow the language of Home Assistant (English or Dutch). Most cards are pasted as one card (+ Add card → Manual). Only `skills-advanced.yaml` has two parts: part 1 (the `rs3_skill` template) goes once in the raw configuration editor of your dashboard, part 2 is the card. The comments at the top of each file explain where to paste what.
 
 ![Advanced skills card](examples/cards/images/skills-advanced.png)
 
 ![Basic skills card](examples/cards/images/skills-basic.png)
+
+![Advanced profile card](examples/cards/images/profile-advanced.png)
+
+![Basic profile card](examples/cards/images/profile-basic.png)
+
+![Compare card (advanced)](examples/cards/images/compare-advanced.png)
+
+![Compare card (basic)](examples/cards/images/compare-basic.png)
 
 Skill icons are loaded from the [RuneScape Wiki](https://runescape.wiki); they are not part of this integration.
 

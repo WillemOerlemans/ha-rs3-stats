@@ -8,6 +8,7 @@
 # Part 2 is a normal card: + Add card → Manual → paste.
 #
 # First tile = Overall (virtual total level, official total in brackets, share of max XP).
+# Texts follow the language of Home Assistant (English or Dutch).
 # Skill tile: icon, level (gold from 120 / Invention 150), XP gained today (green) and total XP,
 # progress bar (blue = next level, gold = towards 200M, green = 200M) and rank.
 # Green border = XP gained today. Tap = more info with the XP history.
@@ -47,6 +48,8 @@ button_card_templates:
           const progress = pastMax ? Math.round(xp / 200000000 * 1000) / 10
             : Math.max(0, Math.min(Number(a.progress) || 0, 100));
           const today = Number(a.today) || 0;
+          const nl = String((hass.locale && hass.locale.language) || hass.language || 'en').startsWith('nl');
+          const to = nl ? 'tot' : 'to';
           const short = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M'
             : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
 
@@ -55,8 +58,8 @@ button_card_templates:
           const levelColor = pastMax ? '#D4A017' : 'var(--primary-text-color)';
           const barColor = maxed ? '#4CAF50' : pastMax ? '#D4A017' : 'var(--primary-color)';
           const text = maxed ? '200M · 100%'
-            : pastMax ? `${short(a.xp_to_next || 0)} to 200M · ${progress}%`
-            : `${short(a.xp_to_next || 0)} to ${level + 1} · ${progress}%`;
+            : pastMax ? `${short(a.xp_to_next || 0)} ${to} 200M · ${progress}%`
+            : `${short(a.xp_to_next || 0)} ${to} ${level + 1} · ${progress}%`;
           const rank = a.rank ? '#' + Number(a.rank).toLocaleString() : '';
 
           return `
@@ -151,6 +154,7 @@ custom_fields:
             return found && states[found.entity_id] ? found.entity_id : null;
           };
           const num = (id) => (id ? Number(states[id].state) || 0 : 0);
+          const nl = String((hass.locale && hass.locale.language) || hass.language || 'en').startsWith('nl');
           const totalXpId = general('total_xp');
           if (totalXpId) {
             const totalXp = num(totalXpId);
@@ -189,7 +193,7 @@ custom_fields:
                   <div style="height:100%;width:${share}%;background:#D4A017;border-radius:3px"></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--secondary-text-color);margin-top:3px">
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${share}% of max XP</span>
+                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${share}% ${nl ? 'van max XP' : 'of max XP'}</span>
                   <span style="white-space:nowrap">${rank ? '#' + rank.toLocaleString() : ''}</span>
                 </div>`},
             });

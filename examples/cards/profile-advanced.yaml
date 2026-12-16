@@ -1,0 +1,167 @@
+# RS3 Stats – player profile (advanced)
+#
+# Needs: button-card (Settings → Marketplace → button-card).
+# Add it via + Add card → Manual → paste. No template needed in the raw configuration editor.
+#
+# Shows: a heading with the player name and a refresh button (shows when the data was last
+# updated; tap to fetch new data now), a profile block (avatar, combat level, quest points,
+# lowest and highest skill, how many skills are below max level / at max level / at 200M)
+# and six built-in tiles (total level, total XP, XP today, XP this week, rank, RuneScore).
+#
+# Optional: "display_name" shows another name than the player name (e.g. a nickname).
+# Labels follow the language of Home Assistant (English or Dutch).
+# The card finds the player by itself. With more players, make one card per player and set
+# "player" to the player's name as it is shown on the device (e.g. Zezima).
+type: custom:button-card
+show_icon: false
+show_name: false
+show_state: false
+tap_action:
+  action: none
+variables:
+  player: ''
+  display_name: ''
+styles:
+  card:
+    - padding: 0
+    - background: none
+    - border: none
+    - box-shadow: none
+    - overflow: visible
+    - cursor: default
+  grid:
+    - grid-template-areas: '"profile"'
+  custom_fields:
+    profile:
+      - width: 100%
+      - text-align: left
+custom_fields:
+  profile:
+    card:
+      type: vertical-stack
+      cards: |
+        [[[
+          // Labels in English or Dutch, following the language of Home Assistant.
+          const nl = String((hass.locale && hass.locale.language) || hass.language || 'en').startsWith('nl');
+          const t = nl ? {
+            lowest: 'Laagste', highest: 'Hoogste', below: 'onder max level', atMax: 'op max level',
+            at200m: 'op 200M', totalLevel: 'Totaal level', totalXp: 'Totale XP', today: 'XP vandaag',
+            week: 'XP deze week', rank: 'Rang', none: 'Geen RS3 Stats-speler gevonden.',
+          } : {
+            lowest: 'Lowest', highest: 'Highest', below: 'below max level', atMax: 'at max level',
+            at200m: 'at 200M', totalLevel: 'Total level', totalXp: 'Total XP', today: 'XP today',
+            week: 'XP this week', rank: 'Rank', none: 'No RS3 Stats player found.',
+          };
+
+          // Find the player (device) and its entities.
+          const rs3 = Object.values(hass.entities).filter((e) => e.platform === 'rs3' && states[e.entity_id]);
+          const devices = [...new Set(rs3.map((e) => e.device_id))];
+          const deviceName = (d) => (hass.devices[d] && hass.devices[d].name) || '';
+          const wanted = String(variables.player || '').toLowerCase();
+          const device = devices.find((d) => deviceName(d).toLowerCase() === wanted) || devices[0];
+          if (!device) return [{type: 'markdown', content: t.none}];
+          const mine = rs3.filter((e) => e.device_id === device);
+          const byKey = (key) => {
+            const found = mine.find((e) => e.translation_key === key);
+            return found ? found.entity_id : null;
+          };
+          const num = (id) => (id ? Number(states[id].state) || 0 : 0);
+          const player = deviceName(device);
+          const shown = variables.display_name || player;
+
+          // Skills: lowest and highest (by virtual level, then XP) and the three counters.
+          const skills = mine
+            .map((e) => states[e.entity_id])
+            .filter((s) => s.attributes.virtual_level !== undefined)
+            .map((s) => ({
+              name: String(s.attributes.friendly_name || '').replace(player + ' ', ''),
+              level: Number(s.attributes.virtual_level) || 0,
+              xp: Number(s.state) || 0,
+            }));
+          const sorted = [...skills].sort((a, b) => a.level - b.level || a.xp - b.xp);
+          const lowest = sorted[0];
+          const highest = sorted[sorted.length - 1];
+          const maxLevel = (s) => (s.name === 'Invention' ? 150 : 120);
+          const at200m = skills.filter((s) => s.xp >= 200000000).length;
+          const atMax = skills.filter((s) => s.xp < 200000000 && s.level >= maxLevel(s)).length;
+          const belowMax = skills.length - at200m - atMax;
+
+          const icon = (skill) =>
+            `<img src="https://runescape.wiki/images/${skill.replace(/ /g, '_')}-icon.png"
+                  style="width:16px;height:16px;object-fit:contain;vertical-align:-3px">`;
+          const mdi = (name) => `<ha-icon icon="${name}" style="--mdc-icon-size:14px;vertical-align:-2px"></ha-icon>`;
+          const avatarId = byKey('avatar');
+          const avatar = avatarId ? states[avatarId].attributes.entity_picture : '';
+          const qp = byKey('quest_points');
+          const counter = (value, label, color) => `
+            <div style="flex:1;text-align:center">
+              <div style="font-size:18px;font-weight:700;color:${color}">${value}</div>
+              <div style="font-size:11px;color:var(--secondary-text-color)">${label}</div>
+            </div>`;
+
+          const profile = {
+            type: 'custom:button-card',
+            entity: avatarId || undefined,
+            show_icon: false, show_name: false, show_state: false,
+            tap_action: {action: 'none'},
+            styles: {
+              grid: [{'grid-template-areas': '"content"'}],
+              card: [{padding: '12px 14px'}, {cursor: 'default'}],
+              custom_fields: {content: [{width: '100%'}]},
+            },
+            custom_fields: {content: `
+              <div style="display:flex;align-items:center;gap:14px;text-align:left">
+                ${avatar ? `<img src="${avatar}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--secondary-background-color)">` : ''}
+                <div style="min-width:0">
+                  <div style="font-size:20px;font-weight:700">${shown}</div>
+                  <div style="font-size:12px;color:var(--secondary-text-color)">
+                    ${mdi('mdi:sword-cross')} Combat ${num(byKey('combat_level'))}
+                    · ${mdi('mdi:script-text')} ${num(qp)} QP
+                  </div>
+                  ${lowest ? `<div style="font-size:12px;color:var(--secondary-text-color)">
+                    ${t.lowest} ${icon(lowest.name)} ${lowest.name} ${lowest.level}
+                    · ${t.highest} ${icon(highest.name)} ${highest.name} ${highest.level}
+                  </div>` : ''}
+                </div>
+              </div>
+              <div style="display:flex;border-top:1px solid var(--divider-color);margin-top:10px;padding-top:8px">
+                ${counter(belowMax, t.below, 'var(--primary-text-color)')}
+                ${counter(atMax, t.atMax, '#D4A017')}
+                ${counter(at200m, t.at200m, '#4CAF50')}
+              </div>`},
+          };
+
+          // Heading with refresh: shows when the data was last updated, tap = update now.
+          const lastUpdate = byKey('last_update');
+          const refresh = byKey('refresh');
+          const heading = {
+            type: 'heading',
+            heading: shown,
+            icon: 'mdi:sword-cross',
+            badges: lastUpdate ? [{
+              type: 'entity',
+              entity: lastUpdate,
+              icon: 'mdi:refresh',
+              show_state: true,
+              tap_action: refresh ? {
+                action: 'perform-action',
+                perform_action: 'button.press',
+                target: {entity_id: refresh},
+              } : {action: 'more-info'},
+            }] : [],
+          };
+
+          // Six built-in tiles.
+          const tile = (key, name, icon) => (byKey(key)
+            ? {type: 'tile', entity: byKey(key), name: name, icon: icon} : null);
+          const tiles = [
+            tile('total_level', t.totalLevel, 'mdi:trophy'),
+            tile('total_xp', t.totalXp, 'mdi:sword-cross'),
+            tile('xp_today', t.today, 'mdi:trending-up'),
+            tile('xp_this_week', t.week, 'mdi:calendar-week'),
+            tile('rank', t.rank, 'mdi:podium'),
+            tile('runescore', 'RuneScore', 'mdi:star-circle'),
+          ].filter((t) => t);
+
+          return [heading, profile, {type: 'grid', columns: 2, square: false, cards: tiles}];
+        ]]]
