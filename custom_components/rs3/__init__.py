@@ -1,5 +1,6 @@
 """RS3 Stats integration for Home Assistant."""
 
+from datetime import datetime
 from typing import Any
 
 import aiohttp
@@ -7,6 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
 
 from .api import RS3Client
@@ -60,6 +62,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: RS3ConfigEntry) -> bool:
     coordinator = RS3Coordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+
+    async def _midnight_refresh(now: datetime) -> None:
+        """Start the new day right after midnight."""
+        await coordinator.async_request_refresh()
+
+    entry.async_on_unload(
+        async_track_time_change(hass, _midnight_refresh, hour=0, minute=0, second=1)
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
