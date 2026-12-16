@@ -105,21 +105,21 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         translation_key='rank',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:podium',
-        value_fn=lambda data: data.ranks.get('overall'),
+        value_fn=lambda data: data.ranks.get('overall') if data.has_hiscore else None,
     ),
     RS3SensorEntityDescription(
         key='runescore',
         translation_key='runescore',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:star-circle',
-        value_fn=lambda data: data.runescore,
+        value_fn=lambda data: data.runescore if data.has_hiscore else None,
     ),
     RS3SensorEntityDescription(
         key='clue_scrolls',
         translation_key='clue_scrolls',
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon='mdi:treasure-chest',
-        value_fn=lambda data: sum(data.clues.values()),
+        value_fn=lambda data: sum(data.clues.values()) if data.has_hiscore else None,
         attrs_fn=lambda data: data.clues,
     ),
     RS3SensorEntityDescription(
@@ -127,7 +127,7 @@ SENSORS: tuple[RS3SensorEntityDescription, ...] = (
         translation_key='minigames',
         state_class=SensorStateClass.MEASUREMENT,
         icon='mdi:gamepad',
-        value_fn=lambda data: len(data.minigames),
+        value_fn=lambda data: len(data.minigames) if data.has_hiscore else None,
         attrs_fn=lambda data: data.minigames,
     ),
     RS3SensorEntityDescription(

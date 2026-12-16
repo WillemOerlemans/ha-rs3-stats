@@ -54,6 +54,7 @@ class RS3Data:
     new_activities: list[dict[str, str]]
     level_ups: list[tuple[str, int]]
     updated: datetime
+    has_hiscore: bool
 
 
 type RS3ConfigEntry = ConfigEntry[RS3Coordinator]
@@ -86,10 +87,23 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         self._last_levels: dict[str, int] = {}
 
     async def _async_setup(self) -> None:
-        """Load the saved tracker."""
+        """Load the saved tracker and the last hiscores."""
         stored = await self._store.async_load()
-        if stored is not None:
+        if stored is None:
+            return
+        if 'tracker' in stored:
+            self._tracker = tracker_from_dict(stored['tracker'])
+            self._last_hiscore = stored.get('hiscore', {})
+        else:
             self._tracker = tracker_from_dict(stored)
+
+    async def _async_save(self) -> None:
+        """Save the tracker and the last hiscores."""
+        if self._tracker is None:
+            return
+        await self._store.async_save(
+            {'tracker': tracker_to_dict(self._tracker), 'hiscore': self._last_hiscore}
+        )
 
     async def _async_update_data(self) -> RS3Data:
         """Fetch fresh data; called by HA on the interval."""
@@ -101,10 +115,12 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         stats = parse_player(raw)
         try:
             hiscore = await self._client.async_get_hiscores()
+            hiscore_changed = hiscore != self._last_hiscore
             self._last_hiscore = hiscore
         except RS3Error as err:
             _LOGGER.debug('Could not fetch hiscores, using last known: %s', err)
             hiscore = self._last_hiscore
+            hiscore_changed = False
 
         try:
             events = await self._client.async_get_player_events()
@@ -126,9 +142,10 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
         xp = {key: skill.xp for key, skill in stats.skills.items()}
         today = dt_util.now().date()
         tracker = update_tracker(self._tracker, today, xp)
-        if tracker != self._tracker:
-            self._tracker = tracker
-            await self._store.async_save(tracker_to_dict(tracker))
+        tracker_changed = tracker != self._tracker
+        self._tracker = tracker
+        if tracker_changed or hiscore_changed:
+            await self._async_save()
         return RS3Data(
             stats=stats,
             gains=gains_from(tracker, xp),
@@ -141,4 +158,5 @@ class RS3Coordinator(DataUpdateCoordinator[RS3Data]):
             new_activities=new,
             level_ups=level_ups,
             updated=dt_util.utcnow(),
+            has_hiscore=bool(hiscore),
         )
